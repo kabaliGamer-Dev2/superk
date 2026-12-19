@@ -64,6 +64,10 @@ test.describe("SuperK v2.0.1 accessibility", () => {
     await classroom.bringToFront();
     await popup.reload({ waitUntil: "load" });
     await expect(popup.locator("#count")).toHaveText("8");
+    // Group entrance animations fade children for up to ~360ms. Running axe
+    // mid-animation reads the blended background as low-contrast text (Linux
+    // CI was fast enough to catch exactly that race). Let them settle first.
+    await popup.waitForTimeout(450);
     const result = await new AxeBuilder({ page: popup }).analyze();
     expect(serious(result), JSON.stringify(serious(result).map((v) => ({ id: v.id, nodes: v.nodes.length })), null, 2)).toEqual([]);
     await popup.close();
