@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SuperK",
-  "version": "1.0.0",
+  "version": "1.0.5",
   "description": "SuperK Official — Created by Kabali Gamer. Seamlessly list and bulk-download PDFs from Parul University elearning classrooms.",
   "author": "Kabali Gamer",
   "homepage_url": "https://superk-official.web.app",
@@ -20,7 +20,7 @@
       "128": "icons/gemini-128.png"
     }
   },
-  "permissions": ["storage", "downloads", "scripting", "activeTab"],
+  "permissions": ["storage", "downloads", "offscreen", "scripting", "activeTab"],
   "host_permissions": [
     "https://elearning.paruluniversity.ac.in/*",
     "https://platform-api.edorer.com/*",

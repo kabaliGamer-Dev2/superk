@@ -1,6 +1,9 @@
 # Binaries / scratch — never push
 official/assets/superk-demo.mp4
 temp/
+tests/*.zip
+tests/*.b64
+tests/*.pdf
 .playwright-mcp/
 *.out
 .firebase/

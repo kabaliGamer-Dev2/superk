@@ -197,7 +197,12 @@ async function load() {
   }
   setStatus(`Scanning subject…`);
   skeleton();
-  CUR_ROOM = "";
+  // Scope the storage cache to THIS tab's classroom. chrome.storage.local is
+  // shared by every tab, so the cached list may still belong to the previous
+  // classroom. Accepting it would show (and let the student download) another
+  // subject's files; accepting only a matching classroom also keeps
+  // refreshFromStorage() in sync when the fresh scan arrives after this loop.
+  CUR_ROOM = (url.match(/\/classrooms\/([a-f0-9]{16,})/i) || [])[1] || "";
   let rescanOk = false;
   try {
     await chrome.tabs.sendMessage(t.id, { type: "PU_RESCAN" });
@@ -206,7 +211,7 @@ async function load() {
   let lastV = null;
   for (let i = 0; i < 8; i++) {
     const v = await chrome.storage.local.get(["pu_bridge", "pu_v", "pu_items", "pu_classroomId", "pu_current", "pu_fallback", "pu_noAuth", "pu_error"]);
-    if (v.pu_items && v.pu_items.length) {
+    if (v.pu_items && v.pu_items.length && (!CUR_ROOM || !v.pu_classroomId || v.pu_classroomId === CUR_ROOM)) {
       if (!v.pu_v) {
         $("list").innerHTML = `<div class="empty">Page bridge is outdated.<br/>Refresh this classroom tab once, then reopen SuperK.</div>`;
         setStatus(`Extension reloaded but the tab runs old code — <b>refresh the tab</b>.`);
@@ -233,6 +238,22 @@ $("q").oninput = (e) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => render(e.target.value), 160);
 };
+/* Ctrl+K / ⌘K focuses the quick filter — the <kbd> hint in popup.html promises it.
+   The label follows the platform so Windows users do not see a Mac-only glyph. */
+(function searchShortcut() {
+  const hint = $("searchKbd");
+  const mac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
+  if (hint && !mac) hint.textContent = "Ctrl K";
+  document.addEventListener("keydown", (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return;
+    if (String(e.key).toLowerCase() !== "k") return;
+    const modal = $("aboutModal");
+    if (modal && !modal.classList.contains("hidden")) return;
+    e.preventDefault();
+    $("q").focus();
+    $("q").select();
+  });
+})();
 $("rescan").onclick = load;
 $("selectAll").onclick = () => { sel = new Set(activeItems().map(key)); render($("q").value); };
 $("clear").onclick = () => { sel.clear(); render($("q").value); };

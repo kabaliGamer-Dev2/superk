@@ -34,8 +34,8 @@
   docEl.setAttribute("data-reveal-ready", "");
 
   /* ---------- 2. download gate ---------- */
-  var ZIP_HREF = "releases/superk-1.0.0.zip";
-  var ZIP_NAME = "superk-1.0.0.zip";
+  var ZIP_HREF = "releases/superk-1.0.5.zip";
+  var ZIP_NAME = "superk-1.0.5.zip";
   var IG_URL = "https://www.instagram.com/kabali.gamer/";
   var K_TERMS = "superk.gate.terms.v2";
   var K_IG = "superk.gate.instagram.v1";
@@ -89,7 +89,7 @@
         "</div>" +
       "</div>" +
       '<button class="btn btn-ink gate-dl" id="skGateDl" type="button" aria-disabled="true">' + IC_DL + "<span>Download " + ZIP_NAME + "</span></button>" +
-      '<p class="gate-lock" id="skGateLock" aria-live="polite">Both steps unlock the download button.</p>' +
+      '<p class="gate-lock" id="skGateLock" aria-live="polite">Accept the terms to unlock the download button.</p>' +
     "</div>";
   document.body.appendChild(gate);
 
@@ -208,4 +208,67 @@
       first.focus();
     }
   });
+})();
+
+/* SuperK view counter — privacy-preserving per-page totals.
+   One +1 per page load into pageStats/{slug}. No cookies, no identifiers.
+   Lazy-loads the Firestore SDK after window load so render is unaffected;
+   every failure is silent by design (blockers, offline, denied writes). */
+(function () {
+  "use strict";
+  try {
+    var path = (window.location.pathname || "/").toLowerCase();
+    if (path.indexOf("shiva-777-kd") !== -1) return;
+    if (!/^https?:$/.test(window.location.protocol)) return;
+    var slug = "index";
+    if (path.indexOf("feedback") !== -1) slug = "feedback";
+    else if (path.indexOf("story") !== -1) slug = "story";
+    else if (path.indexOf("installation") !== -1) slug = "installation";
+    else if (path.indexOf("terms") !== -1) slug = "terms";
+    else if (path.indexOf("privacy") !== -1) slug = "privacy";
+    else if (path.indexOf("cookies") !== -1) slug = "cookies";
+    else if (path.indexOf("coffee") !== -1) slug = "coffee";
+
+    var FB = {
+      apiKey: "AIzaSyCd6YhayL6gAgnMXGV4s00asli8b1hbI3gw",
+      authDomain: "superk-official.firebaseapp.com",
+      projectId: "superk-official",
+      storageBucket: "superk-official.firebasestorage.app",
+      messagingSenderId: "486363490825",
+      appId: "1:486363490825:web:ad14cf58a120f8b32ae6d8"
+    };
+
+    function send() {
+      try {
+        if (!window.firebase || !firebase.firestore) return;
+        if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FB);
+        firebase.firestore().collection("pageStats").doc(slug).set({
+          total: firebase.firestore.FieldValue.increment(1),
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true }).catch(function () {});
+      } catch (e) {}
+    }
+
+    function load() {
+      try {
+        if (window.firebase && firebase.firestore) { send(); return; }
+        var s1 = document.createElement("script");
+        s1.src = "https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js";
+        s1.async = true;
+        s1.onload = function () {
+          var s2 = document.createElement("script");
+          s2.src = "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js";
+          s2.async = true;
+          s2.onload = send;
+          s2.onerror = function () {};
+          document.head.appendChild(s2);
+        };
+        s1.onerror = function () {};
+        document.head.appendChild(s1);
+      } catch (e) {}
+    }
+
+    if (document.readyState === "complete") setTimeout(load, 1500);
+    else window.addEventListener("load", function () { setTimeout(load, 1500); });
+  } catch (e) {}
 })();

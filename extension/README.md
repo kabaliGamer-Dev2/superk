@@ -1,6 +1,6 @@
-# SuperK Official v1.0.0 — Created by Kabali Gamer
+# SuperK Official v1.0.5 — Created by Kabali Gamer
 
-![v1.0.0](https://img.shields.io/badge/v1.0.0-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
+![v1.0.5](https://img.shields.io/badge/v1.0.5-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
 
 List and bulk-download PDFs from any Parul University elearning classroom / subject page — grouped by topic, packed into one ZIP.
 
@@ -26,7 +26,7 @@ Full walkthrough with screenshots: `official/installation.html`. Origin story: `
 
 ## Files
 
-- `manifest.json` — MV3 v1.0.0, author metadata, options page registration
+- `manifest.json` — MV3 v1.0.5, author metadata, options page registration
 - `injected.js` (MAIN world) — classroomId + session read, subjects fetch, viewer-cache fallback
 - `content.js` — isolated-world bridge → `chrome.storage.local`
 - `popup.html/css/js` — subject-scoped list, search, progress, About modal

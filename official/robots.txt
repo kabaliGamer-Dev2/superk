@@ -1,4 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /shiva-777-KD.html
 
 Sitemap: https://superk-official.web.app/sitemap.xml

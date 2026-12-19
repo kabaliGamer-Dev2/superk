@@ -23,9 +23,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="tokens.css" />
-<link rel="stylesheet" href="site.css?v=13" />
+<link rel="stylesheet" href="site.css?v=14" />
 <script>(function () { var d = document.documentElement; if (!("IntersectionObserver" in window)) return; d.classList.add("js"); setTimeout(function () { if (!d.hasAttribute("data-reveal-ready")) d.classList.remove("js"); }, 2500); })();</script>
-<script src="site.js?v=3" defer></script>
+<script src="site.js?v=5" defer></script>
 <style>
   .page-hero { padding: 56px 0 6px; }
   .page-hero h1 { font: 800 clamp(32px, 4.6vw, 48px)/1.05 var(--display); letter-spacing: -.03em; margin: 14px 0 12px; }
@@ -44,13 +44,11 @@
 </style>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-
 <div class="grain" aria-hidden="true"></div>
-<div class="announce"><div class="wrap"><span>v1.0.0 is here — one-click subject ZIPs are live</span><a href="releases/superk-1.0.0.zip">Get the ZIP</a></div></div>
+<div class="announce"><div class="wrap"><span>v1.0.5 is here — bug-fix release for one-click ZIPs</span><a href="releases/superk-1.0.5.zip">Get the ZIP</a></div></div>
 <nav class="nav" aria-label="Primary">
   <div class="wrap nav-row">
-    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.0</span></a>
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.5</span></a>
     <div class="links" id="navLinks">
       <a href="index.html#features">Features</a>
       <a href="story.html">Story</a>
@@ -59,10 +57,10 @@
       <a href="privacy.html">Privacy</a>
       <a href="feedback.html">Feedback</a>
       <a href="coffee.html">Buy a coffee</a>
-      <a class="nav-dl" href="releases/superk-1.0.0.zip">Download</a>
+      <a class="nav-dl" href="releases/superk-1.0.5.zip">Download</a>
     </div>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg></button>
-    <a class="btn btn-ink btn-sm" href="releases/superk-1.0.0.zip">Download Extension</a>
+    <a class="btn btn-ink btn-sm" href="releases/superk-1.0.5.zip">Download Extension</a>
   </div>
 </nav>
 
@@ -84,7 +82,8 @@
     <li><strong>b) Scripting (<code>scripting</code>):</strong> used only to run the one-time scan that lists the files on the classroom page you are viewing.</li>
       <li><strong>c) Storage (<code>storage</code>):</strong> used only on your device (<code>chrome.storage.local</code>) to keep the list of discovered PDF titles and download progress during your session. This data never leaves your device.</li>
       <li><strong>d) Downloads (<code>downloads</code>):</strong> used only to save the PDF or ZIP files you request into your local <code>Downloads/Parul/</code> folder.</li>
-      <li><strong>e) Host permissions:</strong> <code>elearning.paruluniversity.ac.in</code> (to work with the classroom page); <code>platform-api.edorer.com</code> (to read your subject syllabus using your existing session); <code>*.digitaloceanspaces.com</code> (to download the authorized files from the university's cloud storage).</li>
+      <li><strong>e) Offscreen document (<code>offscreen</code>):</strong> used only while a ZIP is being built, to create the archive in a hidden in-memory document on your device. It runs the same local ZIP code, has no extra permissions, and closes when Chrome ends it.</li>
+      <li><strong>f) Host permissions:</strong> <code>elearning.paruluniversity.ac.in</code> (to work with the classroom page); <code>platform-api.edorer.com</code> (to read your subject syllabus using your existing session); <code>*.digitaloceanspaces.com</code> (to download the authorized files from the university's cloud storage).</li>
     </ul>
     <h2>4. Authentication and Credentials</h2>
     <p>SuperK never sees or stores your password. When you log in to the university portal, your browser keeps a session token in its localStorage. SuperK uses that existing token in memory only to request your own subject list and files from the university's API. It does not copy, save, or send the token anywhere else.</p>
@@ -93,7 +92,7 @@
     <h2>6. No Analytics or Tracking</h2>
     <p>SuperK contains: no Google Analytics or similar trackers, no user fingerprinting, no advertising networks, no remote logging or crash-report servers, and no accounts.</p>
     <h2>7. This Website</h2>
-    <p>This website does not use analytics or advertising trackers. It loads fonts from Google Fonts, so your browser may send your IP address and standard request data to Google when you visit. Our host, Google Firebase Hosting, may keep standard server logs (IP address, time, page requested) for security and operation. Pages that show the demo video embed a YouTube player, which may set its own cookies once loaded. See our <a href="cookies.html">Cookie Statement</a> for details. Links to GitHub and Instagram lead to third-party sites with their own policies. Tips are voluntary payments made through your own UPI app; this site does not receive your payment details.</p>
+    <p>This website does not use analytics or advertising trackers. It loads fonts from Google Fonts, so your browser may send your IP address and standard request data to Google when you visit. Our host, Google Firebase Hosting, may keep standard server logs (IP address, time, page requested) for security and operation. Each page load also adds 1 to a privacy-preserving per-page view total in Firebase (no cookies, no IP stored, no unique tracking — reloads and bots inflate it, blockers never arrive, so counts are approximate). Pages that show the demo video embed a YouTube player, which may set its own cookies once loaded. See our <a href="cookies.html">Cookie Statement</a> for details. Links to GitHub and Instagram lead to third-party sites with their own policies. Tips are voluntary payments made through your own UPI app; this site does not receive your payment details.</p>
     <p><strong>Feedback form.</strong> When you send a report through our <a href="feedback.html">Feedback page</a>, the form sends the following to Google Firebase (Cloud Firestore), a database service used by the developer: your name, email address, optional WhatsApp/phone number, the message you write, an optional screenshot link, an optional star rating, any symptom boxes you tick, and the address of the page you submitted from. Your browser and operating system, and the extension version (when you arrive from the extension), are attached automatically to help reproduce the issue. This is used solely to read and act on your report, and is visible only to the developer — never published. Each report is automatically deleted 6 months after it is sent (deletion happens within about a day of that date), and we may delete it sooner once the issue is handled. You can ask for deletion at any time via the contact details below.</p>
     <h2>8. Data Retention and Deletion</h2>
     <p>All data SuperK stores lives on your device. You can remove it by clearing the extension's storage or uninstalling the extension. Downloaded files are saved in your Downloads/Parul/ folder, and you can delete them at any time.</p>
@@ -114,7 +113,7 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v1.0.0 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.0</span></div>
+    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v1.0.5 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
     <nav class="foot-links" aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="story.html">Story</a>
@@ -124,8 +123,8 @@
       <a href="cookies.html">Cookie Statement</a>
       <a href="feedback.html">Bug Reports &amp; Feedback</a>
       <a href="coffee.html">Buy a coffee</a>
+      <a href="https://github.com/kabaliGamer-Dev2/superk" target="_blank" rel="noopener">Source on GitHub</a>
     </nav>
-    <a href="https://github.com/kabaliGamer-Dev2/superk" target="_blank" rel="noopener">Source on GitHub</a>
     <p class="disclaimer">SuperK is an independent student utility and is not officially affiliated with Parul University or Edorer.</p>
   </div>
 </footer>

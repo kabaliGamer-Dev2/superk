@@ -23,9 +23,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="tokens.css" />
-<link rel="stylesheet" href="site.css?v=13" />
+<link rel="stylesheet" href="site.css?v=14" />
 <script>(function () { var d = document.documentElement; if (!("IntersectionObserver" in window)) return; d.classList.add("js"); setTimeout(function () { if (!d.hasAttribute("data-reveal-ready")) d.classList.remove("js"); }, 2500); })();</script>
-<script src="site.js?v=3" defer></script>
+<script src="site.js?v=5" defer></script>
 <style>
   .page-hero { padding: 56px 0 6px; }
   .page-hero h1 { font: 800 clamp(32px, 4.6vw, 48px)/1.05 var(--display); letter-spacing: -.03em; margin: 14px 0 12px; }
@@ -43,13 +43,11 @@
 </style>
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
-
 <div class="grain" aria-hidden="true"></div>
-<div class="announce"><div class="wrap"><span>v1.0.0 is here — one-click subject ZIPs are live</span><a href="releases/superk-1.0.0.zip">Get the ZIP</a></div></div>
+<div class="announce"><div class="wrap"><span>v1.0.5 is here — bug-fix release for one-click ZIPs</span><a href="releases/superk-1.0.5.zip">Get the ZIP</a></div></div>
 <nav class="nav" aria-label="Primary">
   <div class="wrap nav-row">
-    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.0</span></a>
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.5</span></a>
     <div class="links" id="navLinks">
       <a href="index.html#features">Features</a>
       <a href="story.html">Story</a>
@@ -58,10 +56,10 @@
       <a href="privacy.html">Privacy</a>
       <a href="feedback.html">Feedback</a>
       <a href="coffee.html">Buy a coffee</a>
-      <a class="nav-dl" href="releases/superk-1.0.0.zip">Download</a>
+      <a class="nav-dl" href="releases/superk-1.0.5.zip">Download</a>
     </div>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg></button>
-    <a class="btn btn-ink btn-sm" href="releases/superk-1.0.0.zip">Download Extension</a>
+    <a class="btn btn-ink btn-sm" href="releases/superk-1.0.5.zip">Download Extension</a>
   </div>
 </nav>
 
@@ -79,6 +77,7 @@
       <li><strong>Google Fonts</strong> — every page loads its typefaces from Google, so your IP address and standard request data reach Google.</li>
       <li><strong>YouTube</strong> — the homepage embeds the demo video through YouTube's privacy-enhanced mode (youtube-nocookie.com), which is designed to avoid setting cookies until you press play. The player itself may still set its own cookies once a video is played.</li>
       <li><strong>Firebase (Cloud Firestore)</strong> — the Feedback page sends what you write there (name, email, optional phone, message, and the attached technical details — see our <a href="privacy.html">Privacy Policy</a>) to Google Firebase so the developer can read it. This uses no cookies. Our host, Google Firebase Hosting, may also keep standard server logs (IP address, time, page requested) for security and operation.</li>
+      <li><strong>View counts</strong> — each page load adds 1 to a per-page total in Firebase so the site owner can see rough traffic. No cookies, no identifiers, no IP stored; approximate by design.</li>
       <li><strong>Local storage flags (this website)</strong> — the landing site keeps a few small keys in your browser's localStorage: <code>superk.coffee.shown</code> (so the one-time "support SuperK" tip card is never shown twice), <code>superk.fb.last</code> (a short hash — never your text — that blocks accidental duplicate feedback submissions for 60 seconds), <code>superk.fb.rate</code> (timestamps of reports sent from this browser in the last 24 hours, used to stop spam — no message content), and <code>superk.gate.terms.v2</code> / <code>superk.gate.instagram.v1</code> (remember that you completed the download-gate steps). They contain no identifiers, never leave your browser, and disappear when you clear site data.</li>
     </ul>
     <h2>2. Browser Storage in Extension</h2>
@@ -93,7 +92,7 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v1.0.0 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.0</span></div>
+    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v1.0.5 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
     <nav class="foot-links" aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="story.html">Story</a>
@@ -103,8 +102,8 @@
       <a href="cookies.html">Cookie Statement</a>
       <a href="feedback.html">Bug Reports &amp; Feedback</a>
       <a href="coffee.html">Buy a coffee</a>
+      <a href="https://github.com/kabaliGamer-Dev2/superk" target="_blank" rel="noopener">Source on GitHub</a>
     </nav>
-    <a href="https://github.com/kabaliGamer-Dev2/superk" target="_blank" rel="noopener">Source on GitHub</a>
     <p class="disclaimer">SuperK is an independent student utility and is not officially affiliated with Parul University or Edorer.</p>
   </div>
 </footer>

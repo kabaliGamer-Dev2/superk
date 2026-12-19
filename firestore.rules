@@ -1,12 +1,49 @@
 rules_version = '2';
 
-// SuperK feedback: public create-only, validated. Type allowlist includes
-// 'question', and reports must carry an explicit consent:true flag. Every write
-// must carry expireAt (created + 180 days) which drives the Firestore TTL
-// policy, so the 6-month retention promise is automatic rather than manual.
-// Reads and writes are restricted to the Firebase Console (project owners).
+// SuperK data rules.
+// - feedback: public create-only with strict validation (unchanged shape).
+//   Reads, updates and deletes are restricted to the allowlist below.
+//   The create rule mirrors the form's strictness so direct API writes cannot
+//   bypass it: real-looking names, no disposable-mail domains, issues locked
+//   to the form's fixed value set, page locked to this site's origin.
+// - deskAccess/{uid}: operator allowlist, provisioned by hand in the console
+//   (document ID = operator UID, field role == 'owner'). Each operator may
+//   read only their own entry; every write path here is denied, so the list
+//   can never be widened from the client.
+// - pageStats/{slug}: privacy-preserving per-page view totals. Anyone may
+//   create a counter or bump it by exactly 1 (no reads); reads restricted
+//   to the allowlist. Totals are approximate by design.
+// - Everything else: denied.
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function verifiedPwd() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    function isOwner() {
+      return verifiedPwd()
+        && exists(/databases/$(database)/documents/deskAccess/$(request.auth.uid))
+        && get(/databases/$(database)/documents/deskAccess/$(request.auth.uid)).data.role == 'owner';
+    }
+    // Disposable-mail domains (top offenders). The form carries the wider
+    // list for instant feedback; this backstop stops direct API writes.
+    function isTempEmail(email) {
+      return email.lower().matches('.*@(.*\\.)?(mailinator\\.com|guerrillamail\\.com|guerrillamail\\.net|guerrillamail\\.org|guerrillamail\\.biz|guerrillamailblock\\.com|10minutemail\\.com|10minutemail\\.net|tempmail\\.com|temp-mail\\.org|yopmail\\.com|yopmail\\.fr|yopmail\\.net|throwawayemail\\.com|fakemail\\.net|trashmail\\.com|getnada\\.com|mohmal\\.com|emailondeck\\.com|maildrop\\.cc|harakirimail\\.com|dispostable\\.com|sharklasers\\.com|pokemail\\.net|spamgourmet\\.com|mailnesia\\.com|mintemail\\.com|mytempemail\\.com|tempinbox\\.com|filzmail\\.com|jetable\\.org|incognitomail\\.com)$');
+    }
+    // Exact value set of the form's quick-tap issue checkboxes.
+    function knownIssues(issues) {
+      return issues.toSet().difference(['noAuth', 'popupBlank', 'noSubject', 'genericNames', 'tooBig', 'zipFailed', 'filesMissing', 'blocked', 'folderNaming', 'splitZips', 'darkMode', 'otherPlatform', 'other'].toSet()).size() == 0;
+    }
+
+    match /deskAccess/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+
     match /feedback/{doc} {
       allow create: if request.resource.data.type in ['bug', 'feature', 'download', 'praise', 'question']
         && request.resource.data.consent == true
@@ -14,14 +51,18 @@ service cloud.firestore {
         && request.resource.data.message.size() >= 10
         && request.resource.data.message.size() <= 2000
         && request.resource.data.name is string
-        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() >= 3
         && request.resource.data.name.size() <= 80
+        && request.resource.data.name.matches('.*\\p{L}.*')
         && request.resource.data.email is string
         && request.resource.data.email.size() >= 5
         && request.resource.data.email.size() <= 120
         && request.resource.data.email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
+        && !isTempEmail(request.resource.data.email)
         && request.resource.data.phone is string
         && request.resource.data.phone.size() <= 24
+        && (request.resource.data.phone == ''
+          || request.resource.data.phone.replace('[\\s().-]', '').matches('^\\+?[0-9]{10,13}$'))
         && request.resource.data.browser is string
         && request.resource.data.browser.size() <= 40
         && request.resource.data.platform is string
@@ -32,21 +73,45 @@ service cloud.firestore {
         && request.resource.data.screenshot.size() <= 500
         && request.resource.data.issues is list
         && request.resource.data.issues.size() <= 10
+        && knownIssues(request.resource.data.issues)
         && request.resource.data.page is string
         && request.resource.data.page.size() <= 300
+        && request.resource.data.page.matches('^https://superk-official\\.web\\.app/.*')
         && request.resource.data.rating is int
         && request.resource.data.rating >= 0
         && request.resource.data.rating <= 5
         && request.resource.data.expireAt is timestamp
         && request.resource.data.expireAt > request.time
         && request.resource.data.expireAt <= request.time + duration.value(181, 'd')
+        && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasOnly([
           'type', 'issues', 'message', 'name', 'email', 'phone',
           'browser', 'platform', 'extVersion', 'screenshot',
           'rating', 'page', 'consent', 'createdAt', 'expireAt'
         ]);
-      allow read, update, delete: if false;
+      allow get, list: if isOwner();
+      allow update: if isOwner()
+        && request.resource.data.diff(resource.data).changedKeys().hasOnly(
+          ['status', 'deskNotes', 'reviewedAt', 'reviewedBy'])
+        && request.resource.data.status in ['new', 'open', 'resolved', 'archived']
+        && request.resource.data.deskNotes is string
+        && request.resource.data.deskNotes.size() <= 2000
+        && request.resource.data.reviewedBy == request.auth.uid
+        && request.resource.data.reviewedAt == request.time;
+      allow delete: if isOwner();
     }
+
+    match /pageStats/{slug} {
+      allow get, list: if isOwner();
+      allow create: if request.resource.data.keys().hasOnly(['total', 'updatedAt'])
+        && request.resource.data.total == 1
+        && request.resource.data.updatedAt == request.time;
+      allow update: if request.resource.data.keys().hasOnly(['total', 'updatedAt'])
+        && request.resource.data.total == resource.data.total + 1
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

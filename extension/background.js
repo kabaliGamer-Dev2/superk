@@ -134,11 +134,19 @@ async function legacyZipInSW(items, subjectRaw, prog, done) {
     const zip = new JSZip();
     let ok = 0, fail = 0, denied = 0;
     let lastErr = "";
+    let fetched = 0;
     const seen = {};
     for (let i = 0; i < items.length; i++) {
       const it = items[i];
       try {
         const buf = await fetchBuf(it.url);
+        // HEAD can fail (signed URLs / no CORS) leaving "unknown" sizes. Count
+        // the real bytes too so the memory ceiling still holds in that case.
+        fetched += buf.byteLength;
+        if (fetched > ZIP_CAP) {
+          done({ ok: false, reason: "too-big", total: fetched });
+          return;
+        }
         let name = sanitize(it.display || it.title) + ".pdf";
         if (seen[name]) { seen[name] += 1; name = name.replace(/\.pdf$/, ` ${seen[name]}.pdf`); }
         else seen[name] = 1;
@@ -233,6 +241,24 @@ chrome.runtime.onMessage.addListener((msg, _sender, send) => {
       total: msg.total, ok: msg.ok, fail: msg.fail
     }).catch(() => {});
     return;
+  }
+  // Offscreen documents only get chrome.runtime, so the worker performs the
+  // actual chrome.downloads.download for a blob / data URL they prepared.
+  if (msg.type === "PU_ZIP_SAVE") {
+    (async () => {
+      try {
+        const id = await chrome.downloads.download({
+          url: msg.url,
+          filename: msg.filename || "Parul/SuperK.zip",
+          saveAs: false,
+          conflictAction: "uniquify"
+        });
+        send({ ok: true, id });
+      } catch (e) {
+        send({ ok: false, error: String((e && e.message) || e).slice(0, 160) });
+      }
+    })();
+    return true;
   }
   if (msg.type === "PU_DOWNLOAD_MANY") {
     (async () => {

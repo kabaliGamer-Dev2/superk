@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SuperK Desk — Sign in</title>
+<meta name="description" content="Private operations desk for SuperK. Authorized sign-in only." />
+<meta name="robots" content="noindex, nofollow" />
+<link rel="icon" href="assets/favicon.ico?v=2" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="tokens.css" />
+<link rel="stylesheet" href="shiva-777-KD.css?v=3" />
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="shiva-777-KD.js?v=3" defer></script>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<main class="wrap" id="main">
+  <!-- Sign-in view -->
+  <section id="viewSign" aria-labelledby="signTitle">
+    <div class="dk-card">
+      <p class="eyebrow">Restricted</p>
+      <h1 id="signTitle">SuperK Desk</h1>
+      <p class="sub">Authorized sign-in only. This URL is private — do not share it.</p>
+      <form id="signForm" method="post" action="#">
+        <p class="dk-err" id="signErr" role="alert" hidden></p>
+        <div class="dk-field">
+          <label for="dkEmail">Email address</label>
+          <input type="email" id="dkEmail" autocomplete="username" inputmode="email" required maxlength="120" placeholder="you@example.com" />
+        </div>
+        <div class="dk-field">
+          <label for="dkPass">Password</label>
+          <div class="dk-passrow">
+            <input type="password" id="dkPass" autocomplete="current-password" required maxlength="256" placeholder="••••••••" />
+            <button type="button" class="dk-ghost" id="dkShow" aria-pressed="false">Show</button>
+          </div>
+          <p class="dk-hint" id="dkCaps" hidden>Caps Lock is on.</p>
+          <p class="dk-hint" id="dkSpace" hidden>Password starts or ends with a space — remove it and try again.</p>
+        </div>
+        <p class="dk-err" id="coolErr" role="status" hidden></p>
+        <button class="btn btn-ink" type="submit" id="dkSend">Sign in</button>
+        <p class="note">Wrong details get one generic message — this keeps valid sign-ins private. Sessions end when the tab closes, plus an idle lock.</p>
+        <p class="dk-build" id="dkBuild"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Desk view -->
+  <section id="viewDesk" hidden aria-labelledby="deskTitle">
+    <div class="dk-top">
+      <div class="dk-brand"><img src="assets/logo.svg" alt="" aria-hidden="true" /><b>SuperK Desk</b></div>
+      <div class="dk-top-right">
+        <span class="dk-chip" id="dkWho"></span>
+        <span class="dk-chip" id="dkIdle" hidden></span>
+        <button type="button" class="btn btn-paper btn-sm" id="dkOut">Sign out</button>
+      </div>
+    </div>
+
+    <h1 id="deskTitle" tabindex="-1">Inbox</h1>
+
+    <div class="dk-stats" role="region" aria-label="Totals">
+      <div class="dk-stat"><b id="statTotal">–</b><span>Reports</span></div>
+      <div class="dk-stat"><b id="statNew">–</b><span>New</span></div>
+      <div class="dk-stat"><b id="statOpen">–</b><span>Open</span></div>
+      <div class="dk-stat"><b id="statResolved">–</b><span>Resolved</span></div>
+      <div class="dk-stat"><b id="statVisits">–</b><span>Page views (approx)</span></div>
+    </div>
+
+    <section aria-labelledby="repTitle">
+      <h2 id="repTitle">Reports</h2>
+      <div class="dk-tools">
+        <input type="search" id="q" placeholder="Search name, email, message…" aria-label="Search reports" maxlength="120" />
+        <select id="fType" aria-label="Filter by type">
+          <option value="">All types</option>
+          <option value="bug">Bug</option>
+          <option value="feature">Feature</option>
+          <option value="download">Download</option>
+          <option value="question">Question</option>
+          <option value="praise">Praise</option>
+        </select>
+        <select id="fStatus" aria-label="Filter by state">
+          <option value="">All states</option>
+          <option value="new">New</option>
+          <option value="open">Open</option>
+          <option value="resolved">Resolved</option>
+          <option value="archived">Archived</option>
+        </select>
+        <select id="fRating" aria-label="Filter by rating">
+          <option value="">Any rating</option>
+          <option value="0">Unrated</option>
+          <option value="5">5 stars</option>
+          <option value="4">4 stars</option>
+          <option value="3">3 stars</option>
+          <option value="2">2 stars</option>
+          <option value="1">1 star</option>
+        </select>
+        <button type="button" class="btn btn-paper btn-sm" id="btnRefresh">Refresh</button>
+        <button type="button" class="btn btn-paper btn-sm" id="btnCsv">Export CSV</button>
+      </div>
+      <p class="note">CSV holds personal details (names, emails, messages). Keep the file private and delete it when done.</p>
+      <p class="dk-err" id="listErr" role="alert" hidden></p>
+      <div class="dk-list" id="list"></div>
+      <button type="button" class="btn btn-paper" id="more" hidden>Load more</button>
+    </section>
+
+    <section aria-labelledby="visTitle">
+      <h2 id="visTitle">Page views</h2>
+      <p class="note" id="visitsNote">Privacy-preserving totals: each page load adds 1 to a per-page count. No cookies, no identifiers. Reloads and bots inflate it; blockers never arrive. Approximate only.</p>
+      <p class="dk-err" id="visErr" role="alert" hidden></p>
+      <div class="dk-tablewrap">
+      <table class="dk-table">
+        <thead><tr><th scope="col">Page</th><th scope="col">Views</th><th scope="col">Last counted</th></tr></thead>
+        <tbody id="visitsBody"></tbody>
+      </table>
+      </div>
+    </section>
+
+    <p class="note">Private — do not share this URL.</p>
+  </section>
+</main>
+
+<!-- Detail dialog -->
+<div class="dk-modal" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dTitle">
+  <div class="dk-dialog">
+    <h3 id="dTitle">Report</h3>
+    <p class="dk-meta" id="dMeta"></p>
+    <p class="dk-msg" id="dMsg"></p>
+    <dl class="dk-dl" id="dContact"></dl>
+    <p id="dShotWrap"><a id="dShot" href="#" target="_blank" rel="noopener">Open screenshot link</a></p>
+    <div class="dk-field">
+      <label for="dStatus">State</label>
+      <select id="dStatus">
+        <option value="new">New</option>
+        <option value="open">Open</option>
+        <option value="resolved">Resolved</option>
+        <option value="archived">Archived</option>
+      </select>
+    </div>
+    <div class="dk-field">
+      <label for="dNotes">Private notes (never sent anywhere, 2000 max)</label>
+      <textarea id="dNotes" maxlength="2000" rows="3" placeholder="e.g. replied on 24 Oct, fix in v1.0.1"></textarea>
+    </div>
+    <p class="dk-err" id="dErr" role="alert" hidden></p>
+    <div class="dk-actions">
+      <button type="button" class="btn btn-ink btn-sm" id="dSave">Save state + notes</button>
+      <button type="button" class="btn btn-paper btn-sm" id="dCopy">Copy email</button>
+      <button type="button" class="btn btn-paper btn-sm" id="dCopyMsg">Copy message</button>
+      <button type="button" class="btn btn-paper btn-sm" id="dReply">Reply by email</button>
+      <button type="button" class="btn btn-paper btn-sm" id="dClose">Close</button>
+      <button type="button" class="btn btn-paper btn-sm dk-danger" id="dDelete">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- Idle warning -->
+<div class="dk-modal" id="idleDlg" hidden role="dialog" aria-modal="true" aria-labelledby="idleTitle">
+  <div class="dk-dialog">
+    <h3 id="idleTitle">Still there?</h3>
+    <p>Signing out in <b id="idleCount">60</b>s of quiet. Any key or click keeps the session.</p>
+    <div class="dk-actions">
+      <button type="button" class="btn btn-ink btn-sm" id="idleStay">Stay signed in</button>
+      <button type="button" class="btn btn-paper btn-sm" id="idleOut">Sign out now</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

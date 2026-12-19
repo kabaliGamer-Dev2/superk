@@ -23,18 +23,16 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="tokens.css" />
-<link rel="stylesheet" href="site.css?v=13" />
+<link rel="stylesheet" href="site.css?v=14" />
 <script>(function () { var d = document.documentElement; if (!("IntersectionObserver" in window)) return; d.classList.add("js"); setTimeout(function () { if (!d.hasAttribute("data-reveal-ready")) d.classList.remove("js"); }, 2500); })();</script>
-<script src="site.js?v=3" defer></script>
+<script src="site.js?v=5" defer></script>
 <style>
   .page-hero { padding: 56px 0 6px; }
   .page-hero h1 { font: 800 clamp(32px, 4.6vw, 48px)/1.05 var(--display); letter-spacing: -.03em; margin: 14px 0 12px; text-wrap: balance; }
   .page-hero .sub { margin-bottom: 0; }
   #feedback { padding: 30px 0 0; }
   @media (max-width: 640px) { .page-hero { padding-top: 40px; } }
-  /* round-3 pass: skip link, connect banner, radio-cards, counters, ref copy */
-  .skip { position: fixed; left: 12px; top: -64px; z-index: 300; background: var(--ink); color: var(--acc-ink); padding: 12px 18px; border-radius: 11px; font: 700 13px var(--body); text-decoration: none; transition: top .15s var(--ease); }
-  .skip:focus { top: 12px; }
+  /* round-3 pass: connect banner, radio-cards, counters, ref copy */
   .fb-banner { background: #f6e8e5; border: 1.5px solid #8f1d1d; color: #8f1d1d; border-radius: 14px; padding: 12px 16px; font: 600 13px/1.5 var(--body); margin: 18px 0 0; }
   .fb-banner a { color: inherit; }
   .fb-sum { margin: 0 0 14px; }
@@ -60,11 +58,10 @@
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
-<a class="skip" href="#main">Skip to content</a>
-<div class="announce"><div class="wrap"><span>v1.0.0 is here — one-click subject ZIPs are live</span><a href="releases/superk-1.0.0.zip">Get the ZIP</a></div></div>
+<div class="announce"><div class="wrap"><span>v1.0.5 is here — bug-fix release for one-click ZIPs</span><a href="releases/superk-1.0.5.zip">Get the ZIP</a></div></div>
 <nav class="nav" aria-label="Primary">
   <div class="wrap nav-row">
-    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.0</span></a>
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.5</span></a>
     <div class="links" id="navLinks">
       <a href="index.html#features">Features</a>
       <a href="story.html">Story</a>
@@ -73,10 +70,10 @@
       <a href="privacy.html">Privacy</a>
       <a href="feedback.html">Feedback</a>
       <a href="coffee.html">Buy a coffee</a>
-      <a class="nav-dl" href="releases/superk-1.0.0.zip">Download</a>
+      <a class="nav-dl" href="releases/superk-1.0.5.zip">Download</a>
     </div>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg></button>
-    <a class="btn btn-ink btn-sm" href="releases/superk-1.0.0.zip">Download Extension</a>
+    <a class="btn btn-ink btn-sm" href="releases/superk-1.0.5.zip">Download Extension</a>
   </div>
 </nav>
 
@@ -141,7 +138,7 @@
       </div>
       <div class="fb-field">
         <span>Detected from your browser</span>
-        <div class="fb-meta"><span class="fb-ver" id="fbBrowserMeta">Detecting…</span><span class="fb-ver" id="fbVer">v1.0.0</span></div>
+        <div class="fb-meta"><span class="fb-ver" id="fbBrowserMeta">Detecting…</span><span class="fb-ver" id="fbVer">v1.0.5</span></div>
         <p class="fb-note">Sent with your report so we can reproduce issues without guessing your setup.</p>
       </div>
       <fieldset class="fb-field fb-ratefield">
@@ -168,7 +165,7 @@
         <h3>Planned improvements</h3>
         <p>Plans may change — no dates promised. Already tracked:</p>
         <ul>
-          <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7" /></svg><div><b>Auto Subject Detection</b><span>LIVE IN V1.0.0</span></div></li>
+          <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7" /></svg><div><b>Auto Subject Detection</b><span>LIVE IN V1.0.5</span></div></li>
           <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.5-2.5z" /></svg><div><b>Custom Folder Naming</b><span>COMING SOON</span></div></li>
           <li><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg><div><b>Split ZIPs over 150MB</b><span>PLANNED</span></div></li>
         </ul>
@@ -196,7 +193,7 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v1.0.0 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.0</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span></div>
+    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v1.0.5 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span></div>
     <nav class="foot-links" aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="story.html">Story</a>
@@ -451,6 +448,22 @@
     }
     /* Strict validation: every rule returns an error string ("" = valid). */
     const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+    /* Disposable-mail domains: instant form feedback. The top offenders are
+       repeated in firestore.rules so direct API writes fail there too. */
+    const TEMP_DOMAINS = new Set(["mailinator.com", "guerrillamail.com", "guerrillamail.net", "guerrillamail.org", "guerrillamail.biz", "guerrillamailblock.com", "guerrillamail.de", "10minutemail.com", "10minutemail.net", "10minutemail.org", "tempmail.com", "tempmailo.com", "temp-mail.org", "temp-mail.io", "temporaryemail.net", "yopmail.com", "yopmail.fr", "yopmail.net", "throwawayemail.com", "fakemail.net", "trashmail.com", "trashmail.net", "getnada.com", "mohmal.com", "emailondeck.com", "maildrop.cc", "harakirimail.com", "dispostable.com", "sharklasers.com", "pokemail.net", "spamgourmet.com", "spam4.me", "mailnesia.com", "mintemail.com", "mytempemail.com", "tempinbox.com", "filzmail.com", "jetable.org", "incognitomail.com", "mail7.io", "mailexpire.com", "mailhazard.com", "mailnull.com", "anonbox.net", "burnermail.io", "crazymailing.com", "deadaddress.com", "dodgeit.com", "dontreg.com", "e4ward.com", "emailfake.com", "emailmiser.com", "fakemailgenerator.com", "fakeinbox.com", "flyspam.com", "getairmail.com", "ghosttexter.com", "inboxkitten.com", "kasmail.com", "klzlk.com", "lovemeleaveme.com", "mailcatch.com", "mailforspam.com", "mailimate.com", "mailmetrash.com", "mailmoat.com", "mailshell.com", "mailsiphon.com", "mailtemp.net", "mailzi.ru", "makemetheking.com", "mxfuel.com", "mytrashmail.com", "neverbox.com", "nobulk.com", "noclickemail.com", "nomail2me.com", "spambox.us", "spamcannon.com", "spaml.com", "spambog.com", "spamhole.com", "spamtrail.com", "tmpmail.org", "tmpmail.net", "tmails.net", "trashymail.com", "trashymail.net", "wegwerfmail.de", "wegwerfmail.net", "wegwerfmail.org", "whyspam.me", "wilemail.com", "xagmint.com", "xmailsme.com", "xoxy.net", "yapped.net", "yomail.info", "zensearch.com", "zoemail.net"]);
+    function tempDomainOf(address) {
+      const at = address.lastIndexOf("@");
+      if (at < 0) return "";
+      return address.slice(at + 1).toLowerCase();
+    }
+    function isTempEmail(address) {
+      const dom = tempDomainOf(address);
+      if (!dom) return false;
+      if (TEMP_DOMAINS.has(dom)) return true;
+      for (const d of TEMP_DOMAINS) { if (dom.endsWith("." + d)) return true; }
+      return false;
+    }
+    const JUNK_NAMES = new Set(["test", "tester", "testing", "demo", "asdf", "xyz", "qwerty", "abc", "abcd", "user", "username", "name", "fullname", "sample", "trial", "fake", "temp", "none", "n/a", "unknown", "xxx", "qwe"]);
     function fieldError(k) {
       if (k === "msg") {
         const v = msg.value.trim();
@@ -462,14 +475,19 @@
       if (k === "name") {
         const v = fields.name.input.value.trim();
         if (!v) return "Please enter your full name.";
-        if (v.length < 2) return "That name looks too short — enter your full name.";
-        if (!/\p{L}/u.test(v)) return "Please enter a real name, not numbers or symbols.";
+        if (v.length < 3) return "That name looks too short — enter your full name.";
+        const letters = (v.match(/\p{L}/gu) || []).length;
+        if (letters < 2) return "Please enter a real name, not numbers or symbols.";
+        const low = v.toLowerCase();
+        if (/^(.)\1+$/.test(low.replace(/[\s.'-]/g, ""))) return "That name does not look right — enter your full name.";
+        if (JUNK_NAMES.has(low)) return "Please enter your real name.";
         return "";
       }
       if (k === "email") {
         const v = fields.email.input.value.trim();
         if (!v) return "Please enter your email so we can follow up.";
         if (v.length > 120 || !EMAIL_RE.test(v)) return "That email does not look right — check for @ and a domain (you@example.com).";
+        if (isTempEmail(v)) return "That looks like a temporary email — use your real address so we can reply.";
         return "";
       }
       if (k === "phone") {
