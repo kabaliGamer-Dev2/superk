@@ -4,12 +4,13 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>SuperK Official — Guide &amp; Options</title>
+<link rel="stylesheet" href="fonts.css" />
 <style>
   :root{
     --paper:#F3F0E7; --card:#FBF9F3; --paper2:#E9E3D1; --line:#D9D1BC;
     --ink:#2A2529; --ink2:#544D52; --mut:#877D82; --acc-ink:#F3F0E7;
     --display:"Poppins","Avenir Next",system-ui,sans-serif;
-    --body:"Montserrat",system-ui,-apple-system,"Segoe UI",sans-serif;
+    --body:"Poppins",system-ui,-apple-system,"Segoe UI",sans-serif;
     --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
     --ease:cubic-bezier(.22,.8,.24,1);
   }
@@ -20,7 +21,7 @@
     border-radius:20px;padding:26px clamp(20px,4vw,36px);box-shadow:5px 5px 0 rgba(42,37,41,.25)}
   .mark{flex:none;width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:rgba(243,240,231,.1)}
   .hero h1{font:800 clamp(24px,3.4vw,32px)/1.1 var(--display);letter-spacing:-.02em;margin:0}
-  .hero p{margin:6px 0 0;font:600 11px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:#c9c5cf}
+  .hero p{margin:6px 0 0;font:500 13px var(--body);color:#c9c5cf}
   .card{background:var(--card);border:1.5px solid var(--ink);border-radius:18px;
     box-shadow:3px 3px 0 rgba(42,37,41,.9);padding:clamp(20px,3.4vw,30px);margin-top:20px}
   .card h2{font:700 19px var(--display);margin:0 0 10px;letter-spacing:-.01em}
@@ -30,7 +31,22 @@
   .card code{font:600 12px var(--mono);background:var(--paper2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;word-break:break-all}
   .card b{color:var(--ink)}
   .quote{border-left:4px solid var(--ink);padding:2px 0 2px 16px;margin:0 0 12px;font:500 14.5px/1.65 var(--body);color:var(--ink)}
-  .fine{font:400 12px/1.6 var(--mono);color:var(--mut)}
+  .fine{font:400 12px/1.6 var(--body);color:var(--mut)}
+  .settings{display:grid;gap:14px;margin:14px 0 4px}
+  .setting{display:grid;grid-template-columns:1fr 130px;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+  .setting label{font-weight:600;color:var(--ink)}
+  .setting small{display:block;font-size:12.5px;color:var(--ink2);font-weight:400;margin-top:2px}
+  .setting input[type=number]{width:100%;font:500 14px var(--body);padding:7px 9px;border:1.5px solid var(--ink);border-radius:9px;background:var(--card);color:var(--ink)}
+  .setting input[type=checkbox]{width:20px;height:20px;accent-color:var(--ink);justify-self:end}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+  button{font:600 13.5px var(--body);border:1.5px solid var(--ink);border-radius:10px;padding:9px 13px;background:var(--card);color:var(--ink);cursor:pointer}
+  button:hover{background:#fff}
+  button.primary{background:var(--ink);color:var(--acc-ink)}
+  button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+  .status{min-height:1.4em;margin:10px 0 0;font-size:13.5px;color:var(--ink2)}
+  .status.bad{color:#8b1e1e}
+  .note{font-size:13px;color:var(--ink2);margin:8px 0 0}
+  @media (max-width:620px){.setting{grid-template-columns:1fr}.setting input[type=checkbox]{justify-self:start}}
 </style>
 </head>
 <body>
@@ -40,39 +56,87 @@
       <svg viewBox="0 0 512 512" width="34" height="34"><g transform="rotate(-24 256 256)" fill="none" stroke="#F3F0E7" stroke-width="28" stroke-linecap="round"><ellipse cx="256" cy="256" rx="196" ry="118" stroke-dasharray="920 140" stroke-dashoffset="35"/></g><circle cx="418" cy="148" r="18" fill="#F3F0E7"/><g fill="none" stroke="#F3F0E7" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><line x1="196" y1="152" x2="196" y2="360"/><line x1="202" y1="258" x2="316" y2="152"/><line x1="236" y1="226" x2="322" y2="360"/></g></svg>
     </span>
     <div>
-      <h1>SuperK Official v1.0.5</h1>
+      <h1>SuperK Official <span id="optionsVersion">v2.0.1</span></h1>
       <p>Created by Kabali Gamer · Offline guide</p>
     </div>
   </div>
 
+  <div class="card" id="settingsCard">
+    <h2>Preferences</h2>
+    <p>These settings change how SuperK processes files on this device only. They never change your LMS account or classroom settings.</p>
+    <div class="settings">
+      <div class="setting">
+        <label for="dockEnabled">Show the floating dock on classroom pages<small>Collapsed at the bottom until you expand it.</small></label>
+        <input id="dockEnabled" type="checkbox" />
+      </div>
+      <div class="setting">
+        <label for="concurrency">Parallel fetch workers (ZIP jobs)<small>2–8 concurrent downloads. Default 6.</small></label>
+        <input id="concurrency" type="number" min="2" max="8" step="1" />
+      </div>
+      <div class="setting">
+        <label for="dispatchGapMs">Gap between individual downloads<small>Milliseconds, 0–300. Default 0.</small></label>
+        <input id="dispatchGapMs" type="number" min="0" max="300" step="10" />
+      </div>
+      <div class="setting">
+        <label for="skipDownloaded">Skip files already marked downloaded<small>Applied to bulk jobs only — a single-file download is never skipped.</small></label>
+        <input id="skipDownloaded" type="checkbox" />
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="primary" id="saveSettings">Save settings</button>
+      <button type="button" id="resetSettings">Reset to defaults</button>
+    </div>
+    <p class="status" id="settingsStatus" role="status"></p>
+    <div class="actions">
+      <button type="button" id="clearHistory">Clear download history</button>
+      <button type="button" id="clearCache">Clear cached scan data</button>
+      <button type="button" id="copyDiagnostics">Copy diagnostics</button>
+    </div>
+    <p class="status" id="actionStatus" role="status"></p>
+        <p class="note">History stays in this browser profile and is used only for ✓ markers and “Skip already downloaded”. Clearing cached scan data removes the cached file list and job progress; it does not delete downloaded files.</p>
+  </div>
+
   <div class="card">
     <h2>Why SuperK exists</h2>
-    <p class="quote">"When our LMS update removed every PDF download link, I built SuperK so no student has to struggle before exams. One click, every PDF, beautifully." — <b>Kabali Gamer</b></p>
-    <p>SuperK lists and bulk-downloads PDFs from your Parul University elearning classroom, grouping them into topic folders and packing whole subjects into one ZIP.</p>
+        <p class="quote">"When our LMS update removed every download link, I built SuperK so no student has to struggle before exams. One click, every file, beautifully." — <b>Kabali Gamer</b></p>
+        <p>SuperK lists and bulk-downloads study files — PDFs, PPTX, DOCX, XLSX and videos — from your Parul University elearning classroom, grouping them into topic folders and packing whole subjects into one ZIP.</p>
   </div>
 
   <div class="card">
     <h2>How to use</h2>
     <ol>
       <li>Open <code>elearning.paruluniversity.ac.in/classrooms/…/student</code> and log in.</li>
-      <li>Open any subject, then click the SuperK toolbar icon — it locks onto that subject.</li>
-      <li>Click <b>Download all</b> for the whole subject as a ZIP, or tick files and click <b>Selected</b>.</li>
+      <li>Use the floating SuperK dock at the bottom of the page, or open the SuperK toolbar icon — it locks onto that subject.</li>
+      <li>Click <b>Download all</b> for the whole subject as a ZIP, or tick files and click <b>Selected</b>. Use a topic’s ZIP button to download just one topic.</li>
     </ol>
-    <p>Tip: type in the search box (or press <code>Ctrl+K</code> / <code>⌘K</code>) to filter hundreds of files instantly.</p>
+    <p>Type in the search box (or press <code>Ctrl+K</code> / <code>⌘K</code> in the popup) to filter hundreds of files instantly.</p>
+  </div>
+
+  <div class="card">
+    <h2>What’s new in 2.0.1</h2>
+    <ul>
+      <li><b>Faster ZIPs:</b> bounded parallel fetching and instant cached lists.</li>
+      <li><b>Floating dock:</b> download the open subject without opening the popup.</li>
+      <li><b>Real progress:</b> a download counts as complete only after Chrome confirms it.</li>
+      <li><b>History and retry:</b> skip already-downloaded files, and retry only the ones that failed.</li>
+      <li><b>Offline fonts:</b> the extension no longer requests Google Fonts.</li>
+    </ul>
   </div>
 
   <div class="card">
     <h2>Troubleshooting</h2>
     <ul>
       <li><b>"Page bridge is outdated — refresh tab":</b> the extension was reloaded while the classroom tab was already open. Press <code>F5</code> on the classroom tab and reopen SuperK.</li>
-      <li><b>Huge subjects (~150MB+):</b> SuperK automatically switches from one ZIP to rapid individual downloads to protect browser memory.</li>
-      <li><b>"No PDFs yet":</b> open a subject topic page (PPT / Notes / Previous papers), then press <b>Rescan</b>.</li>
+      <li><b>Huge subjects (~150MB+):</b> SuperK stops the ZIP step, then switches to individual downloads to protect browser memory.</li>
+          <li><b>"No files yet":</b> open a subject topic page (PPT / Notes / Previous papers), then press <b>Rescan</b>.</li>
+      <li><b>Paused or failed ZIP:</b> use “Retry failed” in the popup after a partial failure, or Rescan for fresh links.</li>
     </ul>
   </div>
 
   <div class="card">
-    <h2>Privacy guarantee</h2>
-    <p><b>Zero-Data Collection.</b> No trackers, no analytics, no remote servers. Your login session token never leaves your own browser — requests go only to the official university LMS infrastructure (<code>platform-api.edorer.com</code>, <code>*.digitaloceanspaces.com</code>).</p>
+    <h2>Privacy &amp; local data</h2>
+        <p><b>Zero-data collection.</b> No trackers, analytics, remote servers or automatic uploads. Your login session is read in memory only to ask the official LMS API for this classroom’s file list. Requests go only to the university’s LMS infrastructure (<code>platform-api.edorer.com</code> and its DigitalOcean Spaces buckets).</p>
+    <p>SuperK keeps these items only on this device: your settings, the cached classroom scan, current job progress, per-file job outcomes (so Retry failed works), local download history, and an in-memory size cache / dock dismissal for the current browser session. Use the buttons above or remove the extension to clear them. No URLs, tokens or personal data are included in copied diagnostics.</p>
   </div>
 
   <div class="card">
@@ -81,5 +145,8 @@
     <p class="fine">Full legal text ships with the official site: Terms &amp; Conditions · Privacy Policy · Cookie Statement.</p>
   </div>
 </div>
+<script src="lib/download-core.js"></script>
+<script src="lib/storage-schema.js"></script>
+<script src="options.js"></script>
 </body>
 </html>

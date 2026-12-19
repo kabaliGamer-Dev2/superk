@@ -1,13 +1,34 @@
-/* popup.js — SuperK: subject-scoped list grouped by topic + bulk download */
+/* popup.js — SuperK v2.0.1: stale-while-revalidate list, per-topic ZIPs,
+   local history marks, real job progress, cancel, retry failed, diagnostics. */
+const core = globalThis.SuperKCore;
+const schema = globalThis.SuperKSchema;
 const $ = (id) => document.getElementById(id);
+const PROTOCOL = core.PU_PROTOCOL_VERSION;
+
 let ALL = [];
 let sel = new Set();
 let ACTIVE = null;
 let CURRENT = null;
 let CUR_ROOM = "";
+let CURRENT_TAB = null;
+let HISTORY = Object.create(null);
+let JOB = null;
+let JOB_ITEMS = null;
+let selectionInitialized = false;
 let searchTimer = 0;
+let scanTimer = 0;
 
 function key(i) { return i.url; }
+function isActivePhase(p) { return p === "preflight" || p === "fetch" || p === "zip" || p === "save"; }
+function isBusy() { return !!(JOB && isActivePhase(JOB.phase)); }
+function setStatus(text) { $("status").textContent = String(text || ""); }
+
+function mk(tag, cls, text) {
+  const el = document.createElement(tag);
+  if (cls) el.className = cls;
+  if (text !== undefined) el.textContent = text;
+  return el;
+}
 
 function subjects() {
   const out = [];
@@ -21,23 +42,20 @@ function activeItems() {
 
 function renderChips() {
   const bar = $("subjects");
-  bar.innerHTML = "";
+  bar.textContent = "";
   for (const s of subjects()) {
     const n = ALL.filter((i) => i.subject === s).length;
     const b = document.createElement("button");
+    b.type = "button";
     b.className = "subj" + (s === ACTIVE ? " on" : "");
     b.title = s;
-    const nm = document.createElement("span");
-    nm.className = "sn";
-    nm.textContent = s;
-    const ct = document.createElement("span");
-    ct.className = "sc";
-    ct.textContent = String(n);
+    const nm = mk("span", "sn", s);
+    const ct = mk("span", "sc", String(n));
     b.append(nm, ct);
     b.onclick = () => {
       ACTIVE = s;
       sel = new Set(activeItems().map(key));
-      setStatus(`Subject: <b>${ACTIVE}</b> — naming <b>Subject_Topic_Title.pdf</b>`);
+  setStatus(`Subject: ${ACTIVE} — every file in subject order.`);
       renderChips();
       render($("q").value);
     };
@@ -45,24 +63,25 @@ function renderChips() {
   }
 }
 
+function historyFor(it) {
+  try { return schema.hasHistory(HISTORY, it.url); } catch (e) { return false; }
+}
+
 function render(filter = "") {
   const list = $("list");
-  list.innerHTML = "";
+  list.textContent = "";
   const q = filter.trim().toLowerCase();
-  const scoped = activeItems()
-    .slice()
-    .sort((a, b) => (a.tOrder - b.tOrder) || (a.cOrder - b.cOrder));
-  const items = scoped.filter((i) =>
-    !q || `${i.topic} ${i.title} ${i.display || ""}`.toLowerCase().includes(q)
-  );
+  const scoped = activeItems().slice().sort((a, b) => (a.tOrder - b.tOrder) || (a.cOrder - b.cOrder));
+  const items = scoped.filter((i) => !q || `${i.topic || ""} ${i.title || ""} ${i.display || ""}`.toLowerCase().includes(q));
   $("count").textContent = String(scoped.length);
   if (!scoped.length) {
-    list.innerHTML = `<div class="empty">No PDFs in this subject yet.<br/>Open a subject topic page, then <b>Rescan</b>.</div>`;
+    const empty = mk("div", "empty", "No files in this subject yet. Open a subject topic page, then Rescan.");
+    list.appendChild(empty);
     updateFoot();
     return;
   }
   if (!items.length) {
-    list.innerHTML = `<div class="empty">No PDFs match this filter.</div>`;
+    list.appendChild(mk("div", "empty", "No files match this filter."));
     updateFoot();
     return;
   }
@@ -74,58 +93,61 @@ function render(filter = "") {
   }
   const frag = document.createDocumentFragment();
   for (const [topic, arr] of groups) {
-    const gd = document.createElement("div");
-    gd.className = "group";
-    gd.innerHTML = `
-      <div class="ghead">
-        <span class="dot"></span>
-        <span class="t"><span class="s"></span><span class="p"></span></span>
-        <span class="n"></span><span class="chev">▾</span>
-      </div>
-      <div class="items"></div>`;
-    const sEl = gd.querySelector(".s");
-    sEl.textContent = topic;
+    const gd = mk("div", "group");
+    const gh = mk("div", "ghead");
+    gh.append(mk("span", "dot"));
+    const tt = mk("span", "t");
+    const sEl = mk("span", "s", topic);
     sEl.title = topic;
-    gd.querySelector(".p").textContent = `${arr.length} file${arr.length > 1 ? "s" : ""}`;
-    gd.querySelector(".n").textContent = `${arr.length} pdf`;
-    const box = gd.querySelector(".items");
+    tt.append(sEl, mk("span", "p", `${arr.length} file${arr.length > 1 ? "s" : ""}`));
+    const tz = mk("button", "topic-zip", "Topic ZIP");
+    tz.type = "button";
+    tz.title = "Download this topic as a ZIP";
+    tz.addEventListener("click", (event) => {
+      event.stopPropagation();
+      if (isBusy()) { setStatus("A download is already running."); return; }
+      const topicItems = activeItems().filter((i) => (i.topic || "Files") === topic);
+      if (topicItems.length) void startZip(topicItems, `${ACTIVE}_${topic}`, "popup");
+    });
+    gh.append(tz, mk("span", "chev", "▾"));
+
+    const box = mk("div", "items");
     for (const it of arr) {
-      const row = document.createElement("div");
-      row.className = "item";
+      const row = mk("div", "item");
       const cb = document.createElement("input");
       cb.type = "checkbox";
       cb.checked = sel.has(key(it));
-      cb.onchange = () => { cb.checked ? sel.add(key(it)) : sel.delete(key(it)); updateFoot(); };
+      cb.setAttribute("aria-label", "Select " + (it.display || it.title || "file"));
+      cb.onchange = () => { if (cb.checked) sel.add(key(it)); else sel.delete(key(it)); updateFoot(); };
       row.onclick = (e) => {
         if (e.target.closest(".dl")) return;
         cb.checked = !cb.checked;
-        cb.checked ? sel.add(key(it)) : sel.delete(key(it));
+        if (cb.checked) sel.add(key(it)); else sel.delete(key(it));
         updateFoot();
       };
-      const meta = document.createElement("div");
-      meta.className = "meta";
-      const ti = document.createElement("div");
-      ti.className = "ti";
-      ti.textContent = it.display || it.title;
+      const meta = mk("div", "meta");
+      const ti = mk("div", "ti", it.display || it.title);
       ti.title = it.display || it.title;
-      const to = document.createElement("div");
-      to.className = "to";
-      to.textContent = it.topic;
+      const to = mk("div", "to", it.topic);
       meta.append(ti, to);
-      const dl = document.createElement("button");
-      dl.className = "dl";
-      dl.textContent = "Download";
-      dl.onclick = (e) => {
+      if (historyFor(it)) {
+        const h = mk("span", "hist", "✓ downloaded");
+        h.title = "Already in your local download history";
+        meta.append(h);
+      }
+      const dl = mk("button", "dl", "Download");
+      dl.type = "button";
+      dl.addEventListener("click", (e) => {
         e.preventDefault();
         e.stopPropagation();
-        chrome.runtime.sendMessage({ type: "PU_DOWNLOAD_MANY", items: [it] });
-      };
+        if (isBusy()) { setStatus("A download is already running."); return; }
+        void startMany([it], "popup");
+      });
       row.append(cb, meta, dl);
       box.appendChild(row);
     }
-    gd.querySelector(".ghead").onclick = () => {
-      box.style.display = box.style.display === "none" ? "" : "none";
-    };
+    gh.onclick = () => { box.style.display = box.style.display === "none" ? "" : "none"; };
+    gd.append(gh, box);
     frag.appendChild(gd);
   }
   list.appendChild(frag);
@@ -134,112 +156,298 @@ function render(filter = "") {
 
 function updateFoot() {
   $("selCount").textContent = String(sel.size);
-  $("downloadSel").disabled = sel.size === 0;
-  $("downloadAll").disabled = activeItems().length === 0;
+  const busy = isBusy();
+  $("downloadSel").disabled = sel.size === 0 || busy;
+  $("downloadAll").disabled = activeItems().length === 0 || busy;
+  document.querySelectorAll(".topic-zip").forEach((b) => { b.disabled = busy; });
 }
-
-function setStatus(html) { $("status").innerHTML = html; }
 
 function skeleton() {
   const list = $("list");
-  list.innerHTML = "";
+  list.textContent = "";
   for (let g = 0; g < 3; g++) {
-    const d = document.createElement("div");
-    d.className = "group skel";
-    d.innerHTML = `<div class="skl w40"></div><div class="skl"></div><div class="skl w70"></div><div class="skl"></div>`;
+    const d = mk("div", "group skel");
+    for (const w of ["skl w40", "skl", "skl w70", "skl"]) d.appendChild(mk("div", w));
     list.appendChild(d);
   }
-  $("subjects").innerHTML = "";
+  $("subjects").textContent = "";
   $("count").textContent = "…";
   $("downloadSel").disabled = true;
   $("downloadAll").disabled = true;
 }
 
-function showProgress(done, total, ok, fail) {
-  $("progress").classList.remove("hidden");
-  $("progressLabel").classList.remove("hidden");
-  $("bar").style.width = total ? `${Math.round((done / total) * 100)}%` : "0";
-  $("progressLabel").textContent = `Downloading ${done}/${total} — ok ${ok} fail ${fail}`;
-  if (done >= total) setTimeout(() => { $("progress").classList.add("hidden"); }, 1200);
+/* ---------- room cache helpers (D-09) ---------- */
+
+function readRoomCache(cid) {
+  const keys = [
+    "pu_bridge", "pu_v", "pu_items", "pu_classroomId", "pu_current", "pu_fallback", "pu_noAuth",
+    "pu_error", "pu_scannedAt", "pu_history", "pu_job", "pu_job_items"
+  ];
+  if (cid) keys.push("pu_items_" + cid, "pu_meta_" + cid);
+  return chrome.storage.local.get(keys).then((v) => {
+    if (cid && Array.isArray(v["pu_items_" + cid])) {
+      const meta = v["pu_meta_" + cid] || {};
+      v.pu_items = v["pu_items_" + cid];
+      v.pu_classroomId = meta.classroomId || cid;
+      v.pu_current = meta.current || null;
+      v.pu_fallback = !!meta.fallback;
+      v.pu_noAuth = !!meta.noAuth;
+      v.pu_error = meta.error || null;
+      v.pu_scannedAt = meta.scannedAt || 0;
+      v.pu_bridge = meta.bridge || v.pu_bridge;
+      v.pu_v = meta.v;
+    } else if (cid && v.pu_classroomId && v.pu_classroomId !== cid) {
+      v.pu_items = null;
+      v.pu_current = null;
+      v.pu_scannedAt = 0;
+    }
+    if (!v.pu_history || typeof v.pu_history !== "object") v.pu_history = Object.create(null);
+    return v;
+  });
 }
+
+function applyState(v, options) {
+  const opts = options || {};
+  const oldCurrent = CURRENT;
+  ALL = Array.isArray(v.pu_items) ? v.pu_items : [];
+  CURRENT = v.pu_current || null;
+  CUR_ROOM = v.pu_classroomId || CUR_ROOM;
+  const subs = subjects();
+  const locked = !!(CURRENT && subs.includes(CURRENT));
+  if (locked) ACTIVE = CURRENT;
+  else if (!subs.includes(ACTIVE)) ACTIVE = subs[0] || null;
+  $("subjects").style.display = locked ? "none" : "";
+  const subjectChanged = CURRENT !== oldCurrent;
+  if (opts.resetSelection || !selectionInitialized || subjectChanged) {
+    sel = new Set(activeItems().map(key));
+    selectionInitialized = true;
+  } else {
+    const allowed = new Set(activeItems().map(key));
+    sel = new Set(Array.from(sel).filter((k) => allowed.has(k)));
+  }
+  $("classLine").textContent = "classroom: " + (v.pu_classroomId || "current view") + " · bridge " + (v.pu_bridge || "?");
+  if (v.fallback) setStatus(`Viewer-cache list (${ALL.length}). For the full subject, open its topic page.`);
+    else if (locked) setStatus(`Subject: ${ACTIVE} — ${activeItems().length} files below, in order.`);
+  else setStatus("No subject open in the page — pick one below.");
+  renderChips();
+  render($("q").value);
+  updateFoot();
+}
+
+function showStaleBridge() {
+  $("list").textContent = "";
+  $("list").appendChild(mk("div", "empty", "Page bridge is outdated. Refresh this classroom tab once, then reopen SuperK."));
+  setStatus("Extension reloaded but this tab runs old code — refresh the tab.");
+  $("count").textContent = "0";
+}
+
+async function refreshFromStorage() {
+  if (!CUR_ROOM && !CURRENT_TAB) return;
+  const v = await readRoomCache(CUR_ROOM);
+  HISTORY = v.pu_history || Object.create(null);
+  JOB = v.pu_job || null;
+  JOB_ITEMS = v.pu_job_items || null;
+  renderJobUI();
+  if (v.pu_items && v.pu_items.length) {
+    if (v.pu_v !== PROTOCOL) { showStaleBridge(); return; }
+    if (scanTimer) { clearTimeout(scanTimer); scanTimer = 0; }
+    applyState(v, { resetSelection: false });
+  }
+}
+
+/* ---------- job progress / actions ---------- */
+
+function reasonMessage(reason) {
+  if (reason === "too-big") return "Subject is too large for one ZIP.";
+  if (reason === "expired") return "File links expired (server 403/404). Rescan for fresh links, then retry.";
+  if (reason === "all-failed") return "Every file failed. Check connection, then Rescan.";
+  if (reason === "cancelled") return "Job cancelled.";
+  if (reason === "save") return "Chrome could not save the download.";
+  if (reason === "busy") return "A download is already running.";
+  if (reason === "lib" || reason === "generate") return "The ZIP could not be generated.";
+  return "The download could not be completed.";
+}
+
+function renderJobUI() {
+  const meter = $("progress");
+  const label = $("progressLabel");
+  const actions = $("jobActions");
+  const bar = $("bar");
+  if (!JOB) {
+    meter.classList.add("hidden");
+    label.classList.add("hidden");
+    actions.classList.add("hidden");
+    return;
+  }
+  const active = isActivePhase(JOB.phase);
+  const total = Number(JOB.total) || 0;
+  const done = Number(JOB.done) || 0;
+  let percent = total ? Math.round((done / total) * 100) : 0;
+  let text = "";
+  if (JOB.phase === "preflight") text = "Preparing ZIP…";
+  else if (JOB.phase === "fetch") text = `Fetching ${done}/${total} — ok ${JOB.ok || 0}, failed ${JOB.fail || 0}`;
+  else if (JOB.phase === "zip") { percent = Number(JOB.zipPercent) || 0; text = `Zipping ${Math.round(percent)}%…`; }
+  else if (JOB.phase === "save") {
+    text = JOB.kind === "many" ? `Downloading through Chrome ${done}/${total}…` : "Saving ZIP through Chrome…";
+    if (JOB.kind !== "many") percent = 100;
+  } else if (JOB.phase === "done") {
+    percent = 100;
+    if (JOB.kind === "zip") text = `Saved ${JOB.zipName || "ZIP"} — ${JOB.ok || 0} file(s)` + (JOB.fail ? `, ${JOB.fail} failed` : "");
+    else text = `Completed ${JOB.ok || 0}/${total} file(s)` + (JOB.fail ? ` — ${JOB.fail} interrupted` : "");
+  } else if (JOB.phase === "cancelled") text = "Job cancelled. No partial ZIP was saved.";
+  else if (JOB.phase === "error") text = `Failed: ${reasonMessage(JOB.reason)}` + (JOB.error ? ` ${JOB.error}` : "");
+  else text = "Download job";
+  if (JOB.skipped) text += ` — ${JOB.skipped} already downloaded skipped`;
+
+  const failed = !!(JOB_ITEMS && Number(JOB_ITEMS.failedCount) > 0);
+  const canShow = !active && JOB.phase === "done" && !!JOB.downloadId && JOB.kind === "zip";
+  meter.classList.remove("hidden");
+  label.classList.remove("hidden");
+  actions.classList.toggle("hidden", !active && !failed && !canShow);
+  label.textContent = text;
+  bar.style.width = Math.max(0, Math.min(100, percent)) + "%";
+  meter.setAttribute("aria-hidden", "false");
+  meter.setAttribute("role", "progressbar");
+  meter.setAttribute("aria-valuemin", "0");
+  meter.setAttribute("aria-valuemax", "100");
+  meter.setAttribute("aria-valuenow", String(Math.round(percent)));
+
+  $("cancelJob").classList.toggle("hidden", !active);
+  $("retryFailed").classList.toggle("hidden", !(!active && failed));
+  if (failed) $("retryFailed").textContent = `Retry failed (${JOB_ITEMS.failedCount})`;
+  $("showFolder").classList.toggle("hidden", !canShow);
+}
+
+async function refreshJobFromStorage() {
+  try {
+    const v = await chrome.storage.local.get(["pu_job", "pu_job_items"]);
+    JOB = v.pu_job || null;
+    JOB_ITEMS = v.pu_job_items || null;
+    renderJobUI();
+    updateFoot();
+  } catch (e) { /* ignore */ }
+}
+
+function runtimeSend(message) {
+  return new Promise((resolve, reject) => {
+    try {
+      chrome.runtime.sendMessage(message, (response) => {
+        const err = chrome.runtime.lastError;
+        if (err) reject(new Error(err.message || "runtime message failed"));
+        else resolve(response);
+      });
+    } catch (e) { reject(e); }
+  });
+}
+
+async function startZip(items, subject, source) {
+  if (isBusy()) { setStatus("A download is already running."); return; }
+    if (!items.length) { setStatus("No files to download."); return; }
+  setStatus("Starting ZIP…");
+  try {
+    const r = await runtimeSend({ type: "PU_DOWNLOAD_ZIP", items, subject, source });
+    await refreshJobFromStorage();
+    if (!r) return;
+    if (r.allSkipped) { setStatus(`All ${r.skipped} files are already marked as downloaded. Clear history in settings to download again.`); return; }
+    if (r.ok === false && r.reason === "too-big") {
+      const mb = Math.round((r.total || 0) / 1024 / 1024);
+      setStatus(`Subject is about ${mb} MB — too big for one ZIP. Downloading files individually…`);
+      await startMany(items, source);
+      return;
+    }
+    if (r.ok === false) setStatus(reasonMessage(r.reason) + (r.error ? " " + r.error : ""));
+    else setStatus(`ZIP saved — ${r.zipped || 0} file(s)` + (r.failed ? `, ${r.failed} failed. Use Retry failed.` : "."));
+  } catch (e) {
+    setStatus("Could not start ZIP: " + core.cleanError(e));
+  }
+}
+
+async function startMany(items, source) {
+  if (isBusy()) { setStatus("A download is already running."); return; }
+  if (!items.length) return;
+  setStatus("Starting downloads…");
+  try {
+    const r = await runtimeSend({ type: "PU_DOWNLOAD_MANY", items, source });
+    await refreshJobFromStorage();
+    if (!r) return;
+    if (r.allSkipped) { setStatus(`All ${r.skipped} files are already marked as downloaded. Clear history in settings to download again.`); return; }
+    if (r.ok === false) setStatus(reasonMessage(r.reason) + (r.error ? " " + r.error : ""));
+    else if (r.failed) setStatus(`Finished ${r.completed || 0} file(s); ${r.failed} failed or interrupted. Use Retry failed.`);
+    else setStatus(`Completed ${r.completed || 0} file(s).`);
+  } catch (e) {
+    setStatus("Could not start downloads: " + core.cleanError(e));
+  }
+}
+
+/* ---------- initial load / rescan ---------- */
 
 async function activeTab() {
   const [t] = await chrome.tabs.query({ active: true, currentWindow: true });
   return t;
 }
 
-function applyState(v) {
-  ALL = v.pu_items;
-  CURRENT = v.pu_current || null;
-  CUR_ROOM = v.pu_classroomId || "";
-  const subs = subjects();
-  const locked = !!(CURRENT && subs.includes(CURRENT));
-  ACTIVE = locked ? CURRENT : subs[0] || null;
-  $("subjects").style.display = locked ? "none" : "";
-  sel = new Set(activeItems().map(key));
-  $("classLine").textContent = "classroom: " + (v.pu_classroomId || "current view") + " · bridge " + (v.pu_bridge || "?");
-  setStatus(v.fallback
-    ? `Viewer-cache list (${ALL.length}). For the full subject, open its topic page.`
-    : locked
-      ? `Subject: <b>${ACTIVE}</b> — ${activeItems().length} PDFs below, in order`
-      : `No subject open in the page — pick one below:`);
-  renderChips();
-  render($("q").value);
-}
-
-async function load() {
+async function load(initial) {
   const t = await activeTab();
-  const url = t?.url || "";
-  const okPage = /elearning\.paruluniversity\.ac\.in\/classrooms\//.test(url);
-  if (!okPage) {
-    setStatus(`Open a <b>/classrooms/…/student</b> page, then open SuperK.`);
+  CURRENT_TAB = t;
+  const url = t && t.url ? t.url : "";
+  if (!/\/classrooms\/[a-f0-9]{16,}/i.test(url)) {
+    setStatus("Open a /classrooms/…/student page, then open SuperK.");
     return;
   }
-  setStatus(`Scanning subject…`);
-  skeleton();
-  // Scope the storage cache to THIS tab's classroom. chrome.storage.local is
-  // shared by every tab, so the cached list may still belong to the previous
-  // classroom. Accepting it would show (and let the student download) another
-  // subject's files; accepting only a matching classroom also keeps
-  // refreshFromStorage() in sync when the fresh scan arrives after this loop.
   CUR_ROOM = (url.match(/\/classrooms\/([a-f0-9]{16,})/i) || [])[1] || "";
+  if (initial) selectionInitialized = false;
+  const v = await readRoomCache(CUR_ROOM);
+  HISTORY = v.pu_history || Object.create(null);
+  JOB = v.pu_job || null;
+  JOB_ITEMS = v.pu_job_items || null;
+  renderJobUI();
+  if (v.pu_items && v.pu_items.length) {
+    if (v.pu_v !== PROTOCOL) { showStaleBridge(); return; }
+    applyState(v, { resetSelection: initial });
+  } else {
+    skeleton();
+    setStatus("Scanning subject…");
+  }
+
   let rescanOk = false;
   try {
-    await chrome.tabs.sendMessage(t.id, { type: "PU_RESCAN" });
+    await new Promise((resolve, reject) => {
+      chrome.tabs.sendMessage(t.id, { type: "PU_RESCAN" }, () => {
+        const err = chrome.runtime.lastError;
+        if (err) reject(new Error(err.message || "tab message failed"));
+        else resolve();
+      });
+    });
     rescanOk = true;
-  } catch { /* dead bridge (tab needs refresh) — handled below */ }
-  let lastV = null;
-  for (let i = 0; i < 8; i++) {
-    const v = await chrome.storage.local.get(["pu_bridge", "pu_v", "pu_items", "pu_classroomId", "pu_current", "pu_fallback", "pu_noAuth", "pu_error"]);
-    if (v.pu_items && v.pu_items.length && (!CUR_ROOM || !v.pu_classroomId || v.pu_classroomId === CUR_ROOM)) {
-      if (!v.pu_v) {
-        $("list").innerHTML = `<div class="empty">Page bridge is outdated.<br/>Refresh this classroom tab once, then reopen SuperK.</div>`;
-        setStatus(`Extension reloaded but the tab runs old code — <b>refresh the tab</b>.`);
-        return;
-      }
-      lastV = v;
-      // Prefer a scan that actually saw the open subject: early scans can race
-      // the SPA transition (breadcrumb still on root). Keep polling briefly.
-      if (v.pu_current) { applyState(v); return; }
-    }
-    await new Promise((r) => setTimeout(r, 600));
-  }
-  if (lastV) { applyState(lastV); return; }
+  } catch (e) { /* dead bridge or extension reloaded */ }
+
   if (!rescanOk) {
-    $("list").innerHTML = `<div class="empty">SuperK can't reach this tab.<br/>Refresh the classroom tab once, then reopen SuperK.</div>`;
-    setStatus(`No live bridge in this tab (extension was reloaded) — <b>refresh the tab</b>.`);
+    if (v.pu_items && v.pu_items.length) setStatus("Showing cached list — refresh the classroom tab for live updates.");
+    else {
+      $("list").textContent = "";
+      $("list").appendChild(mk("div", "empty", "SuperK can't reach this tab. Refresh the classroom tab once, then reopen SuperK."));
+      setStatus("No live bridge in this tab (extension was reloaded) — refresh the tab.");
+    }
     return;
   }
-  $("list").innerHTML = `<div class="empty">No PDFs yet. Open a subject → PPT / Notes / Previous papers, then <b>Rescan</b>.</div>`;
-  setStatus(`Nothing found. Open a subject topic page, then <b>Rescan</b>.`);
+  if (scanTimer) clearTimeout(scanTimer);
+  scanTimer = setTimeout(async () => {
+    scanTimer = 0;
+    const nv = await readRoomCache(CUR_ROOM);
+    if (nv.pu_items && nv.pu_items.length) return;
+    $("list").textContent = "";
+    $("list").appendChild(mk("div", "empty", "No files yet. Open a subject → PPT / Notes / Previous papers, then Rescan."));
+    setStatus("Nothing found. Open a subject topic page, then Rescan.");
+  }, 6000);
+  if (v.pu_items && v.pu_items.length) setStatus("Refreshing cached list…");
 }
+
+/* ---------- controls ---------- */
 
 $("q").oninput = (e) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => render(e.target.value), 160);
 };
-/* Ctrl+K / ⌘K focuses the quick filter — the <kbd> hint in popup.html promises it.
-   The label follows the platform so Windows users do not see a Mac-only glyph. */
 (function searchShortcut() {
   const hint = $("searchKbd");
   const mac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || "");
@@ -254,75 +462,94 @@ $("q").oninput = (e) => {
     $("q").select();
   });
 })();
-$("rescan").onclick = load;
+$("rescan").onclick = () => { void load(false); };
 $("selectAll").onclick = () => { sel = new Set(activeItems().map(key)); render($("q").value); };
 $("clear").onclick = () => { sel.clear(); render($("q").value); };
-$("downloadAll").onclick = () => {
-  const items = activeItems();
-  showProgress(0, items.length, 0, 0);
-  chrome.runtime.sendMessage({ type: "PU_DOWNLOAD_ZIP", items, subject: ACTIVE }, (r) => {
-    if (r && r.ok) {
-      showProgress(items.length, items.length, r.zipped || items.length, r.failed || 0);
-    } else if (r && r.reason === "too-big") {
-      const mb = Math.round((r.total || 0) / 1024 / 1024);
-      setStatus(`Subject is ~<b>${mb}MB</b> — too big for one zip, downloading files individually…`);
-      chrome.runtime.sendMessage({ type: "PU_DOWNLOAD_MANY", items }, (r2) => {
-        if (r2) showProgress(items.length, items.length, r2.ok, r2.fail);
-      });
-    } else if (r && r.reason === "expired") {
-      setStatus(`File links expired (server 403/404). <b>Rescan</b> for fresh links, then retry.`);
-    } else if (r && r.reason === "all-failed") {
-      setStatus(`Every file failed (${r.error || "fetch error"}). Check connection, then <b>Rescan</b>.`);
-    } else {
-      setStatus(`Zip failed (${(r && r.reason) || "error"}${r && r.error ? ": " + r.error : ""}). Try single downloads or Rescan.`);
-    }
-  });
-};
+$("downloadAll").onclick = () => { if (!isBusy()) void startZip(activeItems(), ACTIVE || "Subject", "popup"); };
 $("downloadSel").onclick = () => {
-  const items = ALL.filter((i) => sel.has(key(i)));
-  showProgress(0, items.length, 0, 0);
-  chrome.runtime.sendMessage({ type: "PU_DOWNLOAD_MANY", items }, (r) => {
-    if (r) showProgress(items.length, items.length, r.ok, r.fail);
-  });
+  const items = activeItems().filter((i) => sel.has(key(i)));
+  if (items.length) void startMany(items, "popup");
+};
+$("cancelJob").onclick = () => {
+  setStatus("Cancelling job…");
+  runtimeSend({ type: "PU_CANCEL_JOB" }).catch((e) => setStatus("Could not cancel: " + core.cleanError(e)));
+};
+$("retryFailed").onclick = () => {
+  const list = (JOB_ITEMS && JOB_ITEMS.items) || [];
+  const items = list.map((f) => f && (f.item || f)).filter((it) => it && it.url);
+  if (!items.length) return;
+  if (JOB_ITEMS && JOB_ITEMS.kind === "zip") void startZip(items, (JOB && JOB.subject) || ACTIVE || "Subject", "popup");
+  else void startMany(items, "popup");
+};
+$("showFolder").onclick = () => {
+  if (JOB && JOB.downloadId && chrome.downloads && chrome.downloads.show) {
+    try { chrome.downloads.show(JOB.downloadId); } catch (e) { setStatus("Could not open folder: " + core.cleanError(e)); }
+  }
 };
 
 chrome.runtime.onMessage.addListener((m) => {
-  if (m && m.type === "PU_PROGRESS") showProgress(m.done, m.total, m.ok, m.fail);
-  if (m && m.type === "PU_ZIP_PROGRESS") {
-    showProgress(m.done, m.total, m.ok, m.fail);
-    const lbl = m.phase === "zip" ? "Zipping" : m.phase === "done" ? "Saved zip" : "Fetching";
-    $("progressLabel").textContent = `${lbl} ${m.done}/${m.total} — ok ${m.ok} fail ${m.fail}`;
-  }
-  // NOTE: never auto re-scan here — load() sends RESCAN which produces PU_DONE,
-  // and re-scanning on PU_DONE is an infinite fetch/render loop that hangs the tab.
-  if (m && m.type === "PU_DONE") refreshFromStorage();
+  if (!m) return;
+  if (m.type === "PU_PROGRESS" || m.type === "PU_ZIP_PROGRESS") void refreshJobFromStorage();
+  if (m.type === "PU_DONE") void refreshFromStorage();
 });
 
-async function refreshFromStorage() {
-  const v = await chrome.storage.local.get(["pu_bridge", "pu_v", "pu_items", "pu_classroomId", "pu_current", "pu_fallback"]);
-  if (!v.pu_items || !v.pu_items.length) return;
-  if ((v.pu_classroomId || "") !== CUR_ROOM) return;
-  if (!v.pu_v) {
-    setStatus(`Extension reloaded but the tab runs old code — <b>refresh the tab</b>.`);
-    return;
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  if (changes.pu_history) {
+    HISTORY = changes.pu_history.newValue || Object.create(null);
+    render($("q").value);
   }
-  ALL = v.pu_items;
-  CURRENT = v.pu_current || null;
-  applyState(v);
+  if (changes.pu_job || changes.pu_job_items || changes.pu_settings) void refreshJobFromStorage();
+  const scanKeys = Object.keys(changes).some((k) =>
+    k === "pu_scannedAt" || k === "pu_v" || k === "pu_bridge" || k === "pu_items" || k === "pu_classroomId" ||
+    k === "pu_current" || k === "pu_fallback" || k === "pu_noAuth" || k === "pu_error" ||
+    k.indexOf("pu_items_") === 0 || k.indexOf("pu_meta_") === 0);
+  if (scanKeys) void refreshFromStorage();
+});
+
+/* ---------- about / diagnostics / settings ---------- */
+
+function diagnosticsText() {
+  const manifest = chrome.runtime.getManifest();
+  const job = JOB || {};
+  return [
+    "SuperK diagnostics",
+    "version: " + manifest.version,
+    "protocol: " + core.PU_PROTOCOL_VERSION,
+    "phase: " + (job.phase || "idle"),
+    "jobKind: " + (job.kind || "none"),
+    "jobCounts: done=" + (job.done || 0) + "/" + (job.total || 0) + " ok=" + (job.ok || 0) + " fail=" + (job.fail || 0),
+    "reasonCode: " + (job.reason || "none"),
+    "offscreenSupported: " + (typeof chrome.offscreen !== "undefined"),
+    "capturedAt: " + new Date().toISOString()
+  ].join("\n");
 }
 
-/* Opens the official site from the popup (plain target=_blank links don't work here). */
-async function openSite(url) {
-  try {
-    if (chrome.tabs && chrome.tabs.create) await chrome.tabs.create({ url });
-    else window.open(url, "_blank");
-  } catch { window.open(url, "_blank"); }
+async function copyText(text) {
+  if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(text); return; }
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand("copy");
+  ta.remove();
 }
 
-/* About modal (spec 3.2): info button opens a slide-up sheet; Esc/backdrop closes. */
+function openSite(url) {
+  return new Promise((resolve) => {
+    try {
+      chrome.tabs.create({ url }, () => resolve());
+    } catch (e) { window.open(url, "_blank"); resolve(); }
+  });
+}
+
 (function about() {
   const modal = $("aboutModal");
   if (!modal) return;
+  const manifest = chrome.runtime.getManifest();
+  $("aboutVersion").textContent = "v" + manifest.version + " · Created by Kabali Gamer";
   const open = () => modal.classList.remove("hidden");
   const close = () => modal.classList.add("hidden");
   $("openAbout").onclick = open;
@@ -330,12 +557,18 @@ async function openSite(url) {
   $("closeAbout2").onclick = close;
   modal.addEventListener("click", (e) => { if (e.target === modal) close(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
-  $("openGuide").onclick = async () => {
-    openSite("https://superk-official.web.app/");
-  };
-  $("reportIssue").onclick = async () => {
-    openSite("https://superk-official.web.app/feedback.html");
+  $("openGuide").onclick = () => openSite("https://superk-official.web.app/");
+  $("reportIssue").onclick = () => openSite("https://superk-official.web.app/feedback.html");
+  $("openOptions").onclick = () => { if (chrome.runtime.openOptionsPage) chrome.runtime.openOptionsPage(); };
+  $("copyDiagnostics").onclick = async () => {
+    try {
+      await copyText(diagnosticsText());
+      setStatus("Diagnostics copied. Nothing was uploaded.");
+      close();
+    } catch (e) {
+      setStatus("Could not copy diagnostics: " + core.cleanError(e));
+    }
   };
 })();
 
-load();
+load(true);

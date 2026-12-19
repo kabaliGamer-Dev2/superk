@@ -2,6 +2,7 @@
 (function () {
   const API = "https://platform-api.edorer.com/api";
   const MSG = "PU_PDFS";
+  const PU_PROTOCOL_VERSION = 3;
 
   function classroomId() {
     const m = location.href.match(/\/classrooms\/([a-f0-9]{16,})/i);
@@ -18,17 +19,87 @@
     }
   }
 
+  /* The live portal's `/subjects` body is not plain JSON: it is
+     `{response:"<iv>.<ciphertext>", z:1}` (AES-GCM, then gzip). This mirrors
+     the public portal client's aes-gcm-v2+gzip decoder. The key is a
+     client-side constant shipped in the portal bundle, not a user secret. */
+  const API_CIPHER_PASSPHRASE = "edor3rPlatfm:Ex@Mn8q!CipherEnvel0pe-2026";
+
+  function b64UrlBytes(value) {
+    const t = String(value).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(value).length + 3) % 4);
+    const bin = atob(t);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  let apiCipherKey = null;
+  function getApiCipherKey() {
+    if (!apiCipherKey) {
+      apiCipherKey = crypto.subtle.digest("SHA-256", new TextEncoder().encode(API_CIPHER_PASSPHRASE)).then(function (raw) {
+        return crypto.subtle.importKey("raw", raw, { name: "AES-GCM" }, false, ["decrypt"]);
+      });
+    }
+    return apiCipherKey;
+  }
+
+  async function decodeSubjectsEnvelope(body) {
+    if (body && Array.isArray(body.items)) return body;
+    if (!body || typeof body.response !== "string") throw new Error("subjects response is not a recognizable envelope");
+    if (!globalThis.crypto || !crypto.subtle) throw new Error("crypto.subtle is unavailable");
+    const sep = body.response.indexOf(".");
+    if (sep <= 0) throw new Error("cipher: malformed envelope");
+    const iv = b64UrlBytes(body.response.slice(0, sep));
+    const encrypted = b64UrlBytes(body.response.slice(sep + 1));
+    const plain = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: iv }, await getApiCipherKey(), encrypted));
+    let bytes = plain;
+    if (body.z === 1 || body.z === "1") {
+      if (typeof DecompressionStream !== "function") throw new Error("DecompressionStream is unavailable");
+      const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"));
+      bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  function fileExtFromUrl(url) {
+    try {
+      const path = decodeURIComponent(new URL(url, "https://elearning.paruluniversity.ac.in/").pathname);
+      const m = path.slice(path.lastIndexOf("/") + 1).match(/\.([a-z0-9]{1,8})$/i);
+      return m ? m[1].toLowerCase() : "";
+    } catch {
+      return "";
+    }
+  }
+
+  function downloadableUrl(url) {
+    if (typeof url !== "string" || !/^https?:\/\//i.test(url)) return false;
+    const ext = fileExtFromUrl(url);
+    if (!ext) return false;
+    return !/^(html?|php|jsp|aspx?|cgi)$/i.test(ext);
+  }
+
+  function fileNameFromUrl(url) {
+    try {
+      const path = decodeURIComponent(new URL(url).pathname);
+      return path.slice(path.lastIndexOf("/") + 1).replace(/\.[a-z0-9]{1,8}$/i, "");
+    } catch {
+      return "";
+    }
+  }
+
   // Subject detection: breadcrumb is [Subjects] on root, and
-  // [Subjects] [SubjectName] [optional topic span] deeper — the subject is the
-  // button right after "Subjects". Matched fuzzily against API names.
+  // [Subjects] > current span deeper. On the live site the current subject is
+  // a span[aria-current=page], NOT a button, so include it explicitly.
   function crumbCandidate() {
     try {
       const nav = document.querySelector('nav[aria-label="Breadcrumb"]');
       if (!nav) return null;
-      const btns = [...nav.querySelectorAll("button")].map((b) => b.textContent.trim()).filter(Boolean);
-      if (btns.length < 2) return null;
-      if (/^subjects$/i.test(btns[0])) return btns[1];
-      return btns[btns.length - 1];
+      const bits = [...nav.querySelectorAll('button, [aria-current="page"]')]
+        .map((b) => b.textContent.replace(/\s+/g, " ").trim()).filter(Boolean);
+      if (!bits.length) return null;
+      if (bits.length === 1) return /^subjects$/i.test(bits[0]) ? null : bits[0];
+      if (/^subjects$/i.test(bits[0])) return bits[1];
+      return bits[bits.length - 1];
     } catch {
       return null;
     }
@@ -43,22 +114,23 @@
     return cand;
   }
   function post(d) {
-    d.v = 2;
+    d.v = PU_PROTOCOL_VERSION;
     d.currentSubject = fuzzy(d.names, crumbCandidate());
     delete d.names;
     window.postMessage(d, "*");
   }
-  function perfPDFs() {
+  const VIEWER_FILE_EXTS = new Set(["pdf", "pptx", "ppt", "docx", "doc", "xlsx", "xls", "mp4", "webm", "mov", "m4v"]);
+  function perfFiles() {
     try {
       return performance
         .getEntriesByType("resource")
         .map((r) => r.name)
-        .filter((u) => /\.pdf(\?|$)/i.test(u) || /digitaloceanspaces.*\.pdf/i.test(u))
+        .filter((u) => downloadableUrl(u) && VIEWER_FILE_EXTS.has(fileExtFromUrl(u)))
         .filter((u, i, a) => a.indexOf(u) === i)
         .map((url) => {
-          const file = decodeURIComponent(url.split("/").pop().split("?")[0]);
-          const title = titleCase(slugName(url) || file.replace(/\.pdf$/i, ""));
-          return { subject: "Current view", topic: "Viewer cache", title, display: title, url, kind: "pdf" };
+          const ext = fileExtFromUrl(url) || "pdf";
+          const title = titleCase(slugName(url) || fileNameFromUrl(url));
+          return { subject: "Current view", topic: "Viewer cache", title, display: title, url, kind: ext, ext };
         });
     } catch {
       return [];
@@ -74,7 +146,7 @@
   }
   function slugName(url) {
     try {
-      let f = decodeURIComponent(String(url).split("/").pop().split("?")[0]).replace(/\.pdf$/i, "");
+      let f = fileNameFromUrl(url);
       f = f.replace(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}-?/i, "");
       f = f.replace(/^\d+-?/, "");
       return f.replace(/[-_.]+/g, " ").trim();
@@ -102,9 +174,9 @@
       byTopic.get(k).push(it);
     }
     for (const arr of byTopic.values()) {
-      const counts = {};
+      const counts = Object.create(null);
       for (const it of arr) counts[it.title] = (counts[it.title] || 0) + 1;
-      const used = {};
+      const used = Object.create(null);
       for (const it of arr) {
         const generic = norm(it.title) === norm(it.topic) || (counts[it.title] || 0) > 1;
         const cand = slugName(it.url);
@@ -121,6 +193,8 @@
         } else {
           used[name] = 1;
         }
+        const ext = it.ext || fileExtFromUrl(it.url) || "pdf";
+        if (ext && !new RegExp("\\." + ext + "$", "i").test(name)) name += "." + ext;
         it.display = name;
       }
     }
@@ -134,13 +208,13 @@
     const cid = classroomId();
     post({ type: MSG, status: "scanning", classroomId: cid }, "*");
     if (!cid) {
-      const fb = perfPDFs();
+      const fb = perfFiles();
       post({ type: MSG, status: "done", classroomId: null, items: fb, fallback: true }, "*");
       return;
     }
     const sess = session();
     if (!sess) {
-      const fb = perfPDFs();
+      const fb = perfFiles();
       post({ type: MSG, status: "done", classroomId: cid, items: fb, fallback: true, noAuth: true }, "*");
       return;
     }
@@ -153,32 +227,36 @@
         }
       });
       if (!r.ok) throw new Error("subjects HTTP " + r.status);
-      const j = await r.json();
+      const j = await decodeSubjectsEnvelope(await r.json());
+      if (!j || !Array.isArray(j.items)) throw new Error("subjects response has no items array");
+      const subjects = j.items;
       const items = [];
-      for (const subj of j.items || []) {
+      let skipped = 0;
+      for (const subj of subjects) {
         for (const t of subj.topics || []) {
           for (const c of t.content || []) {
-            if ((c.kind || "").toLowerCase() !== "pdf" && !/\.pdf/i.test(c.url || "")) continue;
-            if (!c.url) continue;
+            if (!downloadableUrl(c.url)) { skipped++; continue; }
+            const ext = fileExtFromUrl(c.url) || "pdf";
             items.push({
               subject: subj.name || "Subject",
               topic: t.label || "Topic",
-              title: c.title || "Document",
+              title: c.title || fileNameFromUrl(c.url) || "Document",
               url: c.url,
-              kind: "pdf",
+              kind: ext,
+              ext: ext,
               tOrder: typeof t.order === "number" ? t.order : 0,
               cOrder: typeof c.order === "number" ? c.order : 0
             });
           }
         }
       }
-      // merge viewer-cache PDFs not in API (dedup by url)
+      // Merge viewer-cache files not already in the API (dedup by URL).
       const seen = new Set(items.map((i) => i.url));
-      for (const p of perfPDFs()) if (!seen.has(p.url)) items.push(p);
+      for (const p of perfFiles()) if (!seen.has(p.url)) items.push(p);
       resolveNames(items);
-      post({ type: MSG, status: "done", classroomId: cid, items, fallback: false, names: (j.items || []).map((s) => s.name) }, "*");
+      post({ type: MSG, status: "done", classroomId: cid, items, fallback: false, skipped, names: subjects.map((s) => s.name) }, "*");
     } catch (e) {
-      const fb = perfPDFs();
+      const fb = perfFiles();
       post({ type: MSG, status: "done", classroomId: cid, items: fb, fallback: true, error: String(e).slice(0, 300) }, "*");
     }
   } finally {
@@ -190,8 +268,8 @@
     if (ev.source !== window) return;
     if (ev.data && ev.data.type === "PU_SCAN") scan();
   });
-  // auto-scan on SPA navigation: the URL never changes (always .../student),
-  // so watch the breadcrumb itself — subject switches re-render it.
+  // auto-scan on SPA navigation: the URL often changes only the breadcrumb —
+  // watch it with a MutationObserver and keep a 5 s safety interval (P-11).
   let last = location.href;
   let lastCrumb = "";
   function crumbSig() {
@@ -202,7 +280,7 @@
       return "";
     }
   }
-  setInterval(() => {
+  function checkNow() {
     let rescanned = false;
     if (location.href !== last) {
       last = location.href;
@@ -217,7 +295,27 @@
         scan();
       }
     }
-  }, 1500);
+  }
+
+  let crumbObserver = null;
+  let observedNav = null;
+  function observeCrumb() {
+    let nav = null;
+    try { nav = document.querySelector('nav[aria-label="Breadcrumb"]'); } catch (e) { nav = null; }
+    if (nav === observedNav) return;
+    if (crumbObserver) crumbObserver.disconnect();
+    observedNav = nav;
+    if (nav && typeof MutationObserver === "function") {
+      crumbObserver = new MutationObserver(checkNow);
+      crumbObserver.observe(nav, { childList: true, subtree: true, characterData: true });
+    }
+  }
+
+  window.addEventListener("popstate", checkNow);
+  window.addEventListener("hashchange", checkNow);
+  observeCrumb();
   lastCrumb = crumbSig();
   scan();
+  const safetyTimer = setInterval(function () { observeCrumb(); checkNow(); }, 5000);
+  void safetyTimer;
 })();

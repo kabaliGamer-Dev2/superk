@@ -1,30 +1,31 @@
 {
   "manifest_version": 3,
   "name": "SuperK",
-  "version": "1.0.5",
-  "description": "SuperK Official — Created by Kabali Gamer. Seamlessly list and bulk-download PDFs from Parul University elearning classrooms.",
-  "author": "Kabali Gamer",
+  "version": "2.0.1",
+  "description": "Bulk-download authorized Parul elearning study files as one ZIP. Independent student tool; not affiliated with the university.",
   "homepage_url": "https://superk-official.web.app",
+  "minimum_chrome_version": "109",
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "icons": {
-    "16": "icons/gemini-16.png",
-    "48": "icons/gemini-48.png",
-    "128": "icons/gemini-128.png"
+    "16": "icons/superk-16.png",
+    "48": "icons/superk-48.png",
+    "128": "icons/superk-128.png"
   },
   "action": {
     "default_popup": "popup.html",
     "default_title": "SuperK",
     "default_icon": {
-      "16": "icons/gemini-16.png",
-      "48": "icons/gemini-48.png",
-      "128": "icons/gemini-128.png"
+      "16": "icons/superk-16.png",
+      "48": "icons/superk-48.png",
+      "128": "icons/superk-128.png"
     }
   },
-  "permissions": ["storage", "downloads", "offscreen", "scripting", "activeTab"],
+  "permissions": ["storage", "downloads", "offscreen", "activeTab"],
   "host_permissions": [
     "https://elearning.paruluniversity.ac.in/*",
     "https://platform-api.edorer.com/*",
-    "https://*.digitaloceanspaces.com/*"
+    "https://edorer-parul-elearning.sgp1.digitaloceanspaces.com/*",
+    "https://edorer-elearning-parul-c5bfac.sgp1.cdn.digitaloceanspaces.com/*"
   ],
   "background": {
     "service_worker": "background.js"
@@ -32,7 +33,7 @@
   "content_scripts": [
     {
       "matches": ["https://elearning.paruluniversity.ac.in/classrooms/*"],
-      "js": ["content.js"],
+      "js": ["lib/download-core.js", "content.js", "lib/storage-schema.js", "dock.js"],
       "run_at": "document_idle"
     }
   ],

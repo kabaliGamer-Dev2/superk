@@ -1,37 +1,47 @@
-# SuperK Official v1.0.5 — Created by Kabali Gamer
+# SuperK Official v2.0.1 — Created by Kabali Gamer
 
-![v1.0.5](https://img.shields.io/badge/v1.0.5-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
+![v2.0.1](https://img.shields.io/badge/v2.0.1-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
 
-List and bulk-download PDFs from any Parul University elearning classroom / subject page — grouped by topic, packed into one ZIP.
+List and bulk-download study files from any Parul University elearning classroom / subject page — PDF, PPTX, DOCX, XLSX and MP4 — grouped by topic and packed into one ZIP.
 
-> *"A few days ago, our college website was updated, and we lost the option to download our lecture notes and PPTs completely. Whenever exams came around, we couldn't save our study materials offline. I couldn't let students struggle through that. So, I built SuperK. Now, every student can install SuperK and download all their course PDFs with a single click."*
+> *"A few days ago, our college website was updated, and we lost the option to download our lecture notes and PPTs completely. Whenever exams came around, we couldn't save our study materials offline. I couldn't let students struggle through that. So, I built SuperK. Now, every student can install SuperK and download all their course files with a single click."*
 >
 > — **Kabali Gamer**, Creator & Lead Developer of SuperK
 
 ## Install (30 seconds, no tech skills needed)
 
-1. `chrome://extensions` → turn **Developer mode** ON → **Load unpacked** → select the `extension/` folder.
+1. `chrome://extensions` → turn **Developer mode** ON → **Load unpacked** → select the extracted folder containing `manifest.json`.
 2. Pin SuperK in your browser toolbar.
 3. Open `https://elearning.paruluniversity.ac.in/classrooms/<your-id>/student`, log in if needed.
-4. Open a subject → click the SuperK icon → **Download all** (one ZIP) or tick files → **Selected**.
+4. Open a subject → use the classroom dock or click the SuperK icon → **Download all** (one ZIP) or tick files → **Selected**.
 
 Full walkthrough with screenshots: `official/installation.html`. Origin story: `official/story.html`.
 
 ## What it does
 
-- **One-click subject ZIPs** — PPTs, notes, lab manuals, question papers sorted into topic folders (`8. PPTs/`, `6. Assignments/`).
-- **Smart filenames** — `Subject_Topic_Title.pdf`; generic "PPT"/"Assignment" titles resolved from cloud slugs, duplicates numbered.
-- **Safe by design** — 350ms pacing, ~150MB ZIP cap with automatic per-file fallback, offline options page.
-- **100% private** — zero telemetry, zero servers; session tokens never leave your browser.
+- **Every study file type** — the live subjects API's PDF, PPTX, DOCX, XLSX and MP4 entries, grouped in syllabus order (`8. PPTs/`, `6. Assignments/`, …). File classification uses URL type, not the portal's inconsistent `kind` label.
+- **Live encrypted API decoding** — decodes the portal's `{response, z:1}` AES-GCM + gzip payload in the page with the same public client cipher; no extra server.
+- **One-click subject ZIPs** — deterministic topic folders, extension-preserving names, no doubled `.pdf`, no `PDF` assumptions.
+- **Classroom dock** — collapsed bottom pill; expand for search, selection, per-topic ZIP, Download all, progress, cancel and retry. Escape collapses it; dismiss for the session.
+- **Smart filenames** — `Subject_Topic_Title.ext`; generic "PPT"/"Assignment" titles resolved from cloud slugs, duplicates numbered.
+- **Safe by design** — validated HEAD size pre-flight, 6-way fetch, real-byte 150 MB ZIP cap, automatic individual-download fallback, local-only ✓ history / skip option, read-only page session use.
+- **100% private** — zero telemetry, zero servers; session tokens never leave your browser. Popup/options fonts are bundled locally.
+- **Options** — dock switch, concurrency, dispatch gap, skip-downloaded, clear history/cache, reset, copy diagnostics.
 
 ## Files
 
-- `manifest.json` — MV3 v1.0.5, author metadata, options page registration
-- `injected.js` (MAIN world) — classroomId + session read, subjects fetch, viewer-cache fallback
-- `content.js` — isolated-world bridge → `chrome.storage.local`
-- `popup.html/css/js` — subject-scoped list, search, progress, About modal
-- `options.html` — offline guide (right-click icon → Options)
-- `background.js` + `offscreen.js` — per-file downloads + ZIP pipeline (offscreen document, base64 fallback)
+- `manifest.json` — MV3 v2.0.1, Chrome 109+, four exact host permissions, options UI.
+- `injected.js` (existing MAIN-world bridge) — classroomId + session read, encrypted subjects fetch/decode, current-breadcrumb detection, viewer-cache fallback.
+- `content.js` — isolated-world bridge → per-classroom `chrome.storage.local` keys (`pu_items_<cid>`, `pu_meta_<cid>`) plus legacy fields.
+- `popup.html/css/js` — stale-while-revalidate list, search, selection, per-topic ZIP, progress, history markers, cancel/retry.
+- `dock.js` — Shadow DOM classroom dock (uses shared bundled warm-paper CSS).
+- `options.html/js` — settings and local clear/diagnostic controls.
+- `background.js` — single persisted job controller, offscreen dispatch, Chrome download-completion tracking, many-file fallback, history and diagnostics.
+- `offscreen.html/js` — shared ZIP pipeline in a hidden document; calls the service worker to save through Chrome.
+- `lib/download-core.js` + `lib/zip-build.js` — shared filename/bytes/cap/pool/ZIP logic.
+- `lib/storage-schema.js` — settings/history/job state helpers.
+- `fonts.css` + `fonts/*.woff2` — self-hosted Poppins and JetBrains Mono (OFL).
+- `lib/jszip.min.js` — JSZip 3.10.1 (see repository `THIRD-PARTY-NOTICES.md`).
 
 ## Legal
 

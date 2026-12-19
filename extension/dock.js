@@ -1,0 +1,676 @@
+/* dock.js — SuperK v2.0.1 floating classroom download dock.
+   Isolated world content script: Shadow DOM, bundled styles, no external CSS
+   or fonts, never edits LMS DOM, and ignores synthetic events. */
+(function () {
+  "use strict";
+  const core = globalThis.SuperKCore;
+  const schema = globalThis.SuperKSchema;
+  if (!core || !schema) return;
+  if (window.__superkDock) return;
+  window.__superkDock = true;
+
+  const ROOM_RE = /\/classrooms\/([a-f0-9]{16,})/i;
+  const ACTIVE = ["preflight", "fetch", "zip", "save"];
+  const HOST_TAG = "superk-dock";
+
+  let host = null;
+  let shadow = null;
+  let root = null;
+  let sheet = null;
+  let refreshTimer = 0;
+  let renderFrame = 0;
+  let liftFrame = 0;
+  let routeTimer = 0;
+  let cleanup = false;
+
+  const state = {
+    items: [],
+    current: null,
+    bridge: null,
+    protocol: null,
+    fallback: false,
+    noAuth: false,
+    scannedAt: 0,
+    room: "",
+    history: Object.create(null),
+    settings: core.normalizeSettings(null),
+    job: null,
+    jobItems: null,
+    expanded: false,
+    dismissed: false,
+    routeOk: false,
+    hideJobId: null,
+    filter: "",
+    selection: new Set(),
+    selectionInitialized: false,
+    activeSubject: null,
+    lastSubjectKey: ""
+  };
+
+  const STYLE = `
+    :host{all:initial;position:fixed;left:16px;right:16px;
+      bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + var(--sk-lift,0px));
+      margin-inline:auto;max-width:720px;z-index:2147483000;
+      font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+      font-size:14px;line-height:1.45;color:#2A2529;color-scheme:light;text-align:left;
+      pointer-events:none}
+    *,*::before,*::after{box-sizing:border-box}
+    button,input{font:inherit}
+    button{cursor:pointer}
+    .dock{pointer-events:auto;background:#FBF9F3;border:1.5px solid #2A2529;
+      border-radius:24px;box-shadow:0 12px 32px rgba(42,37,41,.18);overflow:hidden;
+      animation:sk-rise .18s ease-out}
+    @keyframes sk-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .bar{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 10px 8px 16px}
+    .brand{font-weight:800;font-size:16px;letter-spacing:-.01em;white-space:nowrap;display:flex;align-items:center;gap:6px}
+    .brand .gem{color:#2A2529;font-size:15px}
+    .subject{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .count{flex:none;font-size:12.5px;font-weight:600;color:#544D52;white-space:nowrap}
+    .pad{padding:10px 16px 14px}
+    .title-row{display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
+    .title-row .subject{font-size:19px;font-weight:700;letter-spacing:-.01em}
+    .pill{flex:none;border:1.5px solid #2A2529;border-radius:99px;padding:7px 12px;background:#F3F0E7;
+      color:#2A2529;font-weight:600;font-size:13px;white-space:nowrap}
+    .pill.ink{background:#2A2529;color:#F3F0E7}
+    .pill:disabled{opacity:.45;cursor:not-allowed}
+    .pill:hover:not(:disabled){background:#fff}
+    .pill.ink:hover:not(:disabled){background:#2A2529;filter:brightness(1.12)}
+    .icon-btn{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid #2A2529;
+      background:#F3F0E7;color:#2A2529;font-size:18px;line-height:1;display:grid;place-items:center;padding:0}
+    .icon-btn:hover{background:#fff}
+    .bar .subject{display:flex;flex-direction:column;gap:1px}
+    .bar .subject small{font-weight:400;font-size:12.5px;color:#544D52}
+    .status-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:32px}
+    .status-line .grow{flex:1;min-width:160px}
+    .progress{height:8px;background:#E9E3D1;border:1px solid #2A2529;border-radius:99px;overflow:hidden;margin:10px 0 4px}
+    .progress > span{display:block;height:100%;background:#2A2529;border-radius:99px}
+    .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .search{flex:1 1 200px;min-width:150px;display:flex;align-items:center;gap:7px;
+      border:1.5px solid #2A2529;border-radius:99px;background:#fff;padding:7px 12px}
+    .search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#2A2529;font-size:13.5px}
+    .search input::placeholder{color:#877D82}
+    .list{max-height:52vh;overflow:auto;margin:12px -4px 0;padding:0 4px 2px;display:flex;flex-direction:column;gap:8px}
+    .group{border:1.5px solid #2A2529;border-radius:14px;background:#F3F0E7;overflow:hidden}
+    .ghead{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#E9E3D1;border-bottom:1.5px solid #2A2529}
+    .ghead .gt{flex:1;min-width:0;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ghead .topic-zip{flex:none;border:1.5px solid #2A2529;border-radius:99px;background:#FBF9F3;
+      color:#2A2529;font-weight:600;font-size:12px;padding:4px 9px;white-space:nowrap}
+    .ghead .topic-zip:hover{background:#fff}
+    .rows{display:flex;flex-direction:column}
+    .row{display:flex;align-items:center;gap:9px;padding:7px 10px;border-top:1px solid #D9D1BC}
+    .row:first-child{border-top:0}
+    .row input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:#2A2529;margin:0;cursor:pointer}
+    .row .rt{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .row .rt .downloaded{display:inline-block;margin-left:6px;border-radius:99px;background:#FBF9F3;
+      border:1px solid #D9D1BC;color:#544D52;font-weight:500;font-size:11.5px;padding:1px 6px}
+    .row .row-dl{flex:none;border:1.5px solid #2A2529;border-radius:10px;background:#FBF9F3;color:#2A2529;
+      width:32px;height:30px;padding:0;font-weight:700;font-size:15px}
+    .row .row-dl:hover{background:#fff}
+    .foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #D9D1BC}
+    .foot .sel{flex:1;min-width:120px;font-size:12.5px;color:#544D52}
+    .fine{display:block;margin-top:10px;color:#877D82;font-size:12px}
+    .note{padding:9px 16px;border-top:1px solid #D9D1BC;color:#544D52;font-size:12.5px;background:#FBF9F3}
+    .empty{padding:14px 16px;color:#544D52;font-size:13px}
+    .scanning .signal{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2A2529;margin-right:6px;animation:sk-pulse 1s infinite alternate}
+    @keyframes sk-pulse{from{opacity:.25}to{opacity:1}}
+    .note-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#B07A1E;margin-right:6px}
+    .hidden{display:none!important}
+    button:focus-visible,input:focus-visible{outline:2px solid #2A2529;outline-offset:2px}
+    @media (prefers-reduced-motion:reduce){.dock{animation:none}.scanning .signal{animation:none}}
+    @media (forced-colors:active){.dock,.group,.ghead,.pill,.icon-btn,.row .row-dl{border-color:ButtonText;forced-color-adjust:auto}}
+    @media print{:host{display:none!important}}
+    @media (max-width:520px){:host{left:8px;right:8px}.bar{padding-left:12px}.pad{padding:10px 12px 12px}.fine{font-size:11.5px}}
+  `;
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function getRoomId() {
+    const m = location.pathname.match(ROOM_RE);
+    return m ? m[1] : null;
+  }
+
+  function isClassroomRoute() {
+    return /^\/classrooms\/[a-f0-9]{16,}/i.test(location.pathname);
+  }
+
+  function activeItems() {
+    return state.items.slice().sort(function (a, b) {
+      return (Number(a.tOrder) || 0) - (Number(b.tOrder) || 0) || (Number(a.cOrder) || 0) - (Number(b.cOrder) || 0);
+    });
+  }
+
+  function currentSubject() {
+    const all = activeItems();
+    const subjects = [];
+    for (const it of all) if (!subjects.includes(it.subject)) subjects.push(it.subject);
+    let chosen = null;
+    if (state.current && subjects.includes(state.current)) chosen = state.current;
+    else if (state.activeSubject && subjects.includes(state.activeSubject)) chosen = state.activeSubject;
+    else chosen = subjects[0] || null;
+    state.activeSubject = chosen;
+    return chosen;
+  }
+
+  function subjectItems() {
+    const subject = currentSubject();
+    return subject ? activeItems().filter(function (it) { return it.subject === subject; }) : [];
+  }
+
+  function visibleItems() {
+    const q = state.filter.trim().toLowerCase();
+    const list = subjectItems();
+    if (!q) return list;
+    return list.filter(function (it) {
+      return `${it.topic || ""} ${it.title || ""} ${it.display || ""}`.toLowerCase().includes(q);
+    });
+  }
+
+  function isJobActive(job) { return !!(job && ACTIVE.includes(job.phase)); }
+  function visibleJob() {
+    const j = state.job;
+    if (!j) return null;
+    if (state.hideJobId === j.id) return null;
+    return j;
+  }
+
+  function formatBytes(n) {
+    const v = Number(n) || 0;
+    if (v >= 1024 * 1024) return (v / 1024 / 1024).toFixed(1) + " MB";
+    if (v >= 1024) return Math.round(v / 1024) + " KB";
+    return v + " B";
+  }
+
+  function reasonText(reason) {
+    if (reason === "too-big") return "Subject is too large for one ZIP";
+    if (reason === "expired") return "Links expired — Rescan for fresh links";
+    if (reason === "all-failed") return "All files failed";
+    if (reason === "save") return "Chrome could not save the ZIP";
+    if (reason === "cancelled") return "Cancelled";
+    if (reason === "busy") return "A download is already running";
+    if (reason === "generate" || reason === "lib") return "The ZIP could not be generated";
+    return "The download failed";
+  }
+
+  function jobText(job) {
+    if (!job) return "";
+    if (job.phase === "preflight") return "Preparing ZIP…";
+    if (job.phase === "fetch") {
+      const size = job.bytesDone ? " — " + formatBytes(job.bytesDone) + (job.bytesTotal ? " / " + formatBytes(job.bytesTotal) : "") : "";
+      return `Fetching ${job.done || 0}/${job.total || 0}${size}`;
+    }
+    if (job.phase === "zip") return `Zipping ${Math.round(Number(job.zipPercent) || 0)}%…`;
+    if (job.phase === "save") return job.kind === "many" ? `Downloading ${job.done || 0}/${job.total || 0}…` : "Saving ZIP…";
+    if (job.phase === "done") {
+      if (job.kind === "zip") return `Saved ${job.zipName || "ZIP"} — ${job.ok || 0} file(s)` + (job.fail ? `, ${job.fail} failed` : "");
+      return `Completed ${job.ok || 0}/${job.total || 0} file(s)` + (job.fail ? ` — ${job.fail} failed` : "");
+    }
+    if (job.phase === "cancelled") return "Job cancelled. No partial ZIP was saved.";
+    if (job.phase === "error") return "Failed: " + reasonText(job.reason);
+    return "";
+  }
+
+  function jobPercent(job) {
+    if (!job) return 0;
+    if (job.phase === "zip") return Math.round(Number(job.zipPercent) || 0);
+    if (job.phase === "save" || job.phase === "done") return 100;
+    if (!job.total) return 0;
+    return Math.min(100, Math.round(((Number(job.done) || 0) / Number(job.total)) * 100));
+  }
+
+  function guard(fn) {
+    return function (event) {
+      if (!event || event.isTrusted !== true) return;
+      const path = typeof event.composedPath === "function" ? event.composedPath() : [];
+      if (path.indexOf(shadow) === -1) return;
+      fn(event);
+    };
+  }
+
+  function click(el, fn) {
+    el.addEventListener("click", guard(fn));
+    return el;
+  }
+
+  function send(msg) {
+    try { return Promise.resolve(chrome.runtime.sendMessage(msg)); }
+    catch (e) { return Promise.reject(e); }
+  }
+
+  async function startZip(items, subject) {
+    if (isJobActive(visibleJob())) return;
+    try {
+      const r = await send({ type: "PU_DOWNLOAD_ZIP", items: items, subject: subject, source: "dock" });
+      if (r && r.ok === false && r.reason === "too-big") {
+        await startMany(items);
+      } else if (r && r.allSkipped) {
+        state.notice = "All files are already marked as downloaded.";
+        scheduleRender();
+      }
+    } catch (e) { state.notice = "Could not start download."; scheduleRender(); }
+  }
+
+  async function startMany(items) {
+    if (isJobActive(visibleJob())) return;
+    try { await send({ type: "PU_DOWNLOAD_MANY", items: items, source: "dock" }); }
+    catch (e) { state.notice = "Could not start download."; scheduleRender(); }
+  }
+
+  function retryFailed() {
+    const items = ((state.jobItems && state.jobItems.items) || []).map(function (f) { return f && (f.item || f); }).filter(function (i) { return i && i.url; });
+    if (!items.length) return;
+    if (state.jobItems.kind === "zip") void startZip(items, (state.job && state.job.subject) || currentSubject() || "Subject");
+    else void startMany(items);
+  }
+
+  function showFolder() {
+    const id = state.job && state.job.downloadId;
+    if (id) void send({ type: "PU_SHOW_DOWNLOAD", id: id }).catch(function () {});
+  }
+
+  async function dismiss(event) {
+    event.stopPropagation();
+    state.dismissed = true;
+    state.expanded = false;
+    try { await chrome.storage.session.set({ pu_dock_dismissed: true }); } catch (e) { /* unavailable */ }
+    render();
+  }
+
+  async function rescan() {
+    // injected.js listens for this same-world message (the bridge's scanner).
+    window.postMessage({ type: "PU_SCAN" }, "*");
+  }
+
+  function toggleExpanded(event) {
+    if (event) event.stopPropagation();
+    state.expanded = !state.expanded;
+    render();
+    try {
+      const target = state.expanded
+        ? shadow.querySelector('[data-focus-id="dock-search"]')
+        : shadow.querySelector('button[aria-label="Expand SuperK download dock"]');
+      if (target) target.focus();
+    } catch (e) { /* focus is optional */ }
+  }
+
+  function addHead(parent, compact) {
+    const bar = el("div", compact ? "bar" : "title-row");
+    bar.append(el("span", "brand", "◈ SuperK"));
+    const job = visibleJob();
+    const items = subjectItems();
+    if (job && isJobActive(job)) {
+      const txt = el("span", "subject", jobText(job));
+      const count = el("span", "count", `${job.done || 0}/${job.total || 0}`);
+      const cancel = click(el("button", "pill", "Cancel"), function () { void send({ type: "PU_CANCEL_JOB" }); });
+      bar.append(txt, count, cancel);
+      return bar;
+    }
+    if (job && job.phase === "done") {
+      bar.append(el("span", "subject", jobText(job)));
+      if (job.downloadId && job.kind === "zip") bar.append(click(el("button", "pill", "Show folder"), showFolder));
+      return bar;
+    }
+    if (job && (job.phase === "error" || job.phase === "cancelled")) {
+      bar.append(el("span", "subject", jobText(job)));
+      if (state.jobItems && state.jobItems.failedCount > 0) bar.append(click(el("button", "pill", "Retry failed"), retryFailed));
+      bar.append(click(el("button", "pill", "Download all"), function () { void startZip(subjectItems(), currentSubject() || "Subject"); }));
+      return bar;
+    }
+    if (state.noAuth) {
+      bar.append(el("span", "subject", "Sign in to the portal, then Rescan"));
+      bar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
+      return bar;
+    }
+    if (state.protocol !== core.PU_PROTOCOL_VERSION && state.items.length) {
+      bar.append(el("span", "subject", "Refresh this tab to reconnect SuperK"));
+      return bar;
+    }
+    if (!items.length) {
+      if (state.scannedAt) {
+    bar.append(el("span", "subject", "No files found yet"));
+        bar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
+      } else {
+        bar.classList.add("scanning");
+        const sub = el("span", "subject"); sub.append(el("span", "signal"), document.createTextNode("Scanning classroom…"));
+        bar.append(sub);
+      }
+      return bar;
+    }
+    const subject = currentSubject() || "Classroom";
+    const subjEl = el("span", "subject", subject);
+    subjEl.title = subject;
+    if (state.fallback) { const d = el("span", "note-dot"); subjEl.prepend(d); }
+    const count = el("span", "count", state.fallback ? `Viewer cache · ${items.length} files` : `${items.length} files`);
+    const download = click(el("button", "pill ink", "Download all"), function () { void startZip(subjectItems(), currentSubject() || "Subject"); });
+    bar.append(subjEl, count, download);
+    return bar;
+  }
+
+  function makeCheckbox(checked, onChange) {
+    const cb = el("input");
+    cb.type = "checkbox";
+    cb.checked = checked;
+    cb.addEventListener("change", guard(onChange));
+    return cb;
+  }
+
+  function renderCollapsed() {
+    const bar = addHead(null, true);
+    const toggle = click(el("button", "icon-btn", "⌃"), toggleExpanded);
+    toggle.setAttribute("aria-label", "Expand SuperK download dock");
+    toggle.setAttribute("aria-expanded", "false");
+    bar.append(toggle);
+    const dock = el("div", "dock"); dock.append(bar);
+    return dock;
+  }
+
+  function renderExpanded(panel) {
+    if (!panel) panel = el("div", "dock");
+    const head = addHead(null, false);
+    const collapse = click(el("button", "icon-btn", "⌄"), toggleExpanded);
+    collapse.setAttribute("aria-label", "Collapse SuperK download dock");
+    collapse.setAttribute("aria-expanded", "true");
+    const close = click(el("button", "icon-btn", "×"), dismiss);
+    close.setAttribute("aria-label", "Hide SuperK dock for this browser session");
+    head.append(collapse, close);
+    panel.append(head);
+
+    const body = el("div", "pad");
+    const toolbar = el("div", "toolbar");
+    const search = el("label", "search");
+    const input = document.createElement("input");
+    input.type = "search";
+    input.placeholder = "Search · topic · title";
+    input.setAttribute("aria-label", "Search classroom files");
+    input.value = state.filter;
+    input.dataset.focusId = "dock-search";
+    input.addEventListener("input", guard(function (event) { state.filter = event.target.value; scheduleRender(); }));
+    search.append(input);
+    toolbar.append(search);
+    toolbar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
+
+    const items = visibleItems();
+    toolbar.append(click(el("button", "pill", "All"), function () {
+      for (const it of items) state.selection.add(it.url);
+      render();
+    }));
+    toolbar.append(click(el("button", "pill", "✕"), function () { state.selection.clear(); render(); }));
+    body.append(toolbar);
+
+    if (!state.items.length) {
+      body.append(el("div", "empty", state.protocol !== core.PU_PROTOCOL_VERSION && state.items.length ? "Refresh this tab to reconnect SuperK." : "No files found in this classroom yet."));
+    } else if (!items.length) {
+      body.append(el("div", "empty", "No files match this search."));
+    } else {
+      const list = el("div", "list");
+      const groups = new Map();
+      for (const it of items) {
+        const k = it.topic || "Files";
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(it);
+      }
+      for (const [topic, arr] of groups) {
+        const group = el("div", "group");
+        const gh = el("div", "ghead");
+        const gt = el("span", "gt", `${topic} · ${arr.length} file${arr.length > 1 ? "s" : ""}`);
+        gt.title = topic;
+        const tz = click(el("button", "topic-zip", "Topic ZIP"), function () {
+          const listItems = subjectItems().filter(function (it) { return (it.topic || "Files") === topic; });
+          void startZip(listItems, `${currentSubject() || "Subject"}_${topic}`);
+        });
+        gh.append(gt, tz);
+        const rows = el("div", "rows");
+        for (const it of arr) {
+          const row = el("div", "row");
+          const cb = makeCheckbox(state.selection.has(it.url), function (ev) {
+            if (ev.target.checked) state.selection.add(it.url); else state.selection.delete(it.url);
+            updateSelectionText();
+          });
+      cb.setAttribute("aria-label", "Select " + (it.display || it.title || "file"));
+          const rt = el("span", "rt", it.display || it.title || "Document");
+          rt.title = it.display || it.title || "Document";
+          try { if (schema.hasHistory(state.history, it.url)) rt.append(el("span", "downloaded", "downloaded")); } catch (e) { /* ignore */ }
+          const dl = click(el("button", "row-dl", "↓"), function () { void startMany([it]); });
+      dl.setAttribute("aria-label", "Download " + (it.display || it.title || "file"));
+          dl.title = "Download this file";
+          row.append(cb, rt, dl);
+          rows.append(row);
+        }
+        group.append(gh, rows);
+        list.append(group);
+      }
+      body.append(list);
+    }
+
+    const foot = el("div", "foot");
+    foot.append(el("span", "sel", `${state.selection.size} selected`));
+    const dlSel = click(el("button", "pill ink", "Download selected"), function () {
+      const picked = subjectItems().filter(function (it) { return state.selection.has(it.url); });
+      if (picked.length) void startMany(picked);
+    });
+    dlSel.id = "dock-download-selected";
+    foot.append(dlSel);
+    body.append(foot);
+    body.append(el("span", "fine", "Independent student tool · Personal study use"));
+    panel.append(body);
+
+    const job = visibleJob();
+    if (job && job.phase === "save" && job.kind === "zip" || job && job.phase === "zip") {
+      const p = el("div", "progress"); const span = el("span"); span.style.width = jobPercent(job) + "%"; p.append(span);
+      p.setAttribute("role", "progressbar"); p.setAttribute("aria-valuemin", "0"); p.setAttribute("aria-valuemax", "100"); p.setAttribute("aria-valuenow", String(jobPercent(job)));
+      panel.append(p);
+    }
+    if (job && job.kind === "many" && isJobActive(job)) {
+      const p = el("div", "progress"); const span = el("span"); span.style.width = jobPercent(job) + "%"; p.append(span);
+      p.setAttribute("role", "progressbar"); p.setAttribute("aria-valuemin", "0"); p.setAttribute("aria-valuemax", "100"); p.setAttribute("aria-valuenow", String(jobPercent(job)));
+      panel.append(p);
+    }
+    return panel;
+  }
+
+  function render() {
+    if (!shadow || !root) return;
+    if (!state.routeOk || state.dismissed || !state.settings.dockEnabled) {
+      host.style.display = "none";
+      return;
+    }
+    host.style.display = "";
+    const activeEl = shadow.activeElement;
+    const focusId = activeEl && activeEl.dataset ? activeEl.dataset.focusId : "";
+    const caret = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
+    const panel = el("div", "dock");
+    const node = state.expanded ? renderExpanded(panel) : renderCollapsed();
+    node.setAttribute("role", "region");
+    node.setAttribute("aria-label", "SuperK download dock");
+    root.textContent = "";
+    root.append(node);
+    if (focusId) {
+      const el2 = shadow.querySelector('[data-focus-id="' + focusId + '"]');
+      if (el2) {
+        try {
+          el2.focus();
+          if (caret != null && typeof el2.setSelectionRange === "function") el2.setSelectionRange(caret, caret);
+        } catch (e) { /* focus not critical */ }
+      }
+    }
+    updateSelectionText();
+    requestLift();
+  }
+
+  function updateSelectionText() {
+    try {
+      const sel = shadow.querySelector(".foot .sel");
+      if (sel) sel.textContent = `${state.selection.size} selected`;
+      const btn = shadow.querySelector("#dock-download-selected");
+      if (btn) btn.disabled = state.selection.size === 0;
+    } catch (e) { /* ignore */ }
+  }
+
+  function scheduleRender() {
+    if (renderFrame) return;
+    renderFrame = requestAnimationFrame(function () { renderFrame = 0; render(); });
+  }
+
+  function requestLift() {
+    if (liftFrame) return;
+    liftFrame = requestAnimationFrame(function () { liftFrame = 0; computeLift(); });
+  }
+
+  function computeLift() {
+    try {
+      const vh = window.innerHeight;
+      let minTop = vh;
+      for (const f of [0.15, 0.5, 0.85]) {
+        let node = document.elementFromPoint(Math.round(window.innerWidth * f), vh - 2);
+        for (let level = 0; node && level < 8; level++, node = node.parentElement) {
+          if (node === host || node === shadow) continue;
+          const cs = getComputedStyle(node);
+          if (cs.position === "fixed" || cs.position === "sticky") {
+            const r = node.getBoundingClientRect();
+            if (r.height > 0 && r.bottom > vh - 2 && r.top < vh) minTop = Math.min(minTop, r.top);
+          }
+        }
+      }
+      const lift = Math.max(0, Math.min(220, vh - minTop + 8));
+      host.style.setProperty("--sk-lift", lift + "px");
+    } catch (e) { /* ignore */ }
+  }
+
+  async function refreshAll() {
+    if (cleanup) return;
+    try {
+      if (!chrome.runtime || !chrome.runtime.id) { teardown(); return; }
+      state.routeOk = isClassroomRoute();
+      state.room = getRoomId() || "";
+      if (!state.routeOk) { cleanupPanel(); scheduleRender(); return; }
+      state.settings = await schema.readSettings(chrome.storage.local);
+      if (!state.settings.dockEnabled) { scheduleRender(); return; }
+      if (chrome.storage.session) {
+        try { const s = await chrome.storage.session.get("pu_dock_dismissed"); state.dismissed = !!(s && s.pu_dock_dismissed); } catch (e) { /* ignore */ }
+      }
+      state.history = await schema.readHistory(chrome.storage.local);
+      const cache = await schema.readClassroomCache(chrome.storage.local, state.room);
+      const oldKey = state.lastSubjectKey;
+      state.items = cache.items || [];
+      state.current = cache.current || null;
+      state.bridge = cache.bridge || null;
+      state.protocol = cache.v == null ? null : cache.v;
+      state.fallback = !!cache.fallback;
+      state.noAuth = !!cache.noAuth;
+      state.scannedAt = cache.scannedAt || 0;
+
+      const got = await chrome.storage.local.get(["pu_job", "pu_job_items"]);
+      state.job = got.pu_job || null;
+      state.jobItems = got.pu_job_items || null;
+      const activeKey = (currentSubject() || "") + "|" + (state.room || "");
+      if (state.lastSubjectKey !== activeKey) {
+        state.selectionInitialized = false;
+        state.lastSubjectKey = activeKey;
+      }
+      if (!state.selectionInitialized) {
+        state.selection = new Set(subjectItems().map(function (it) { return it.url; }));
+        state.selectionInitialized = true;
+      } else {
+        const allowed = new Set(subjectItems().map(function (it) { return it.url; }));
+        state.selection = new Set(Array.from(state.selection).filter(function (u) { return allowed.has(u); }));
+      }
+      if (state.job && state.job.phase === "done" && state.hideJobId !== state.job.id) {
+        const id = state.job.id;
+        setTimeout(function () {
+          if (state.job && state.job.id === id && state.job.phase === "done") { state.hideJobId = id; scheduleRender(); }
+        }, 8000);
+      }
+      if (oldKey !== activeKey) state.expanded = state.expanded && !!state.items.length;
+      scheduleRender();
+    } catch (e) { /* fail closed for UI, leave LMS usable */ }
+  }
+
+  function cleanupPanel() {
+    state.items = [];
+    state.job = null;
+    state.expanded = false;
+  }
+
+  function scheduleRefresh() {
+    if (refreshTimer) return;
+    refreshTimer = setTimeout(function () { refreshTimer = 0; void refreshAll(); }, 60);
+  }
+
+  function teardown() {
+    cleanup = true;
+    try { if (routeTimer) clearInterval(routeTimer); } catch (e) { /* ignore */ }
+    try { chrome.storage.onChanged.removeListener(onStorage); } catch (e) { /* ignore */ }
+    try { window.removeEventListener("resize", onResize); } catch (e) { /* ignore */ }
+    try { window.removeEventListener("popstate", scheduleRefresh); } catch (e) { /* ignore */ }
+    try { if (host && host.parentNode) host.parentNode.removeChild(host); } catch (e) { /* ignore */ }
+    host = shadow = root = null;
+  }
+
+  function onStorage(changes, area) {
+    if (area !== "local") return;
+    const keys = Object.keys(changes);
+    if (!keys.length) return;
+    scheduleRefresh();
+  }
+
+  function onResize() { requestLift(); }
+
+  function buildHost() {
+    if (host) return;
+    host = document.createElement(HOST_TAG);
+    shadow = host.attachShadow({ mode: "open" });
+    try {
+      sheet = new CSSStyleSheet();
+      sheet.replaceSync(STYLE);
+      shadow.adoptedStyleSheets = [sheet];
+    } catch (e) {
+      const st = document.createElement("style");
+      st.textContent = STYLE;
+      shadow.appendChild(st);
+    }
+    root = document.createElement("div");
+    root.className = "dock-root";
+    shadow.appendChild(root);
+    document.documentElement.appendChild(host);
+  }
+
+  function boot() {
+    if (typeof document === "undefined" || !document.documentElement) return;
+    try {
+      buildHost();
+    } catch (e) { return; }
+    if (!state.settings.dockEnabled) { /* listener may still enable later */ }
+    chrome.storage.onChanged.addListener(onStorage);
+    shadow.addEventListener("keydown", guard(function (event) {
+      if (event.key === "Escape" && state.expanded) {
+        event.preventDefault();
+        state.expanded = false;
+        render();
+        const toggle = shadow.querySelector('button[aria-label="Expand SuperK download dock"]');
+        if (toggle) toggle.focus();
+      }
+    }));
+    window.addEventListener("resize", onResize);
+    window.addEventListener("popstate", scheduleRefresh);
+    routeTimer = setInterval(function () {
+      if (cleanup) return;
+      try {
+        if (!chrome.runtime || !chrome.runtime.id) { teardown(); return; }
+      } catch (e) { teardown(); return; }
+      const route = isClassroomRoute();
+      if (route !== state.routeOk) { state.routeOk = route; state.expanded = false; scheduleRefresh(); }
+    }, 1500);
+    document.addEventListener("fullscreenchange", function () {
+      if (document.fullscreenElement) { state.routeOk = false; scheduleRender(); }
+      else { state.routeOk = isClassroomRoute(); scheduleRefresh(); }
+    });
+    void refreshAll();
+  }
+
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot, { once: true });
+  else boot();
+})();

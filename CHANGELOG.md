@@ -3,6 +3,40 @@
 All notable changes to **SuperK** are documented in this file.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.1] — 19 December 2026
+
+Feature release. See [UPDATE_LOG.md](UPDATE_LOG.md) for the plain-language notes
+and [the live audit](document/update/SUPERK_v2.0.1_LIVE_LMS_AUDIT.md) for the
+root causes found against the real portal.
+
+### Fixed
+- **Missing PPTX/DOCX/XLSX/MP4 files.** The scanner accepted only `kind === "pdf"` or `.pdf` URLs. Live files also come as `document`, `downloadable`, `presentation` and `video`, and a `.pptx` can be labelled `kind: "pdf"`. Files are now classified by URL extension; all five observed types are included and keep their real extension in ZIP and single-download names.
+- **Encrypted subjects API.** The live API returns `{ response: "<iv>.<ciphertext>", z: 1 }` (AES-GCM + gzip), not plain JSON. Added the same public client decoder the portal uses (`aes-gcm-v2+gzip`) in `injected.js`; malformed/tampered envelopes reject rather than yielding a silent empty success.
+- **Changed live breadcrumb.** The selected subject is now a `span[aria-current="page"]`, not a button. `crumbCandidate()` reads both; the Subjects root still returns the empty state.
+- **Missing live CDN host.** Added the exact `edorer-elearning-parul-c5bfac.sgp1.cdn.digitaloceanspaces.com` host alongside the older DigitalOcean bucket (381 files were on the old host, 94 on the new one).
+- **No PDF assumptions left in the pipeline.** ZIP and single-download names preserve the real extension, an existing extension is not doubled, and validation is per type (PDF header, OOXML ZIP signature, MP4 `ftyp`, WebM magic; HTML/login pages rejected). Viewer-cache fallback is restricted to document/media extensions so page images never become files.
+- **Validated HEAD pre-flight.** All 471 unique live file URLs returned HTTP 200 + Content-Length, so the previously gated size probe is enabled. Over-cap subjects fall through to the individual Chrome download queue; the 150 MB actual-byte cap remains the final guard.
+- **Updated accessibility contrast** for disabled buttons and the search shortcut hint after axe checks.
+
+### Added
+- **Classroom dock** (Shadow DOM, warm paper): collapsed pill, click to expand, Escape/keyboard focus handling, dismiss for the session, search, selection, per-topic ZIP, Download all, progress, cancel and retry.
+- **Faster shared ZIP pipeline** (`extension/lib/zip-build.js`, `download-core.js`): 6-worker fetch pool, bounded size pre-flight, 429/503 retry, actual-byte 150 MB ceiling, deterministic entry plan and ZIP validation.
+- **One persisted job controller** with `pu_job` progress, real Chrome download completion tracking (`downloads.onChanged`), cancel, retry-failed items, and the many-download fallback queue.
+- **Local download history** (`origin+pathname` key, eviction, 5,000 cap), ✓ markers, optional skip-downloaded, per-classroom cache keys (`pu_items_<cid>`, `pu_meta_<cid>`) with legacy fallback.
+- **Options page** — dock switch, concurrency, dispatch gap, skip-downloaded, clear history/cache, reset and copy diagnostics. Self-hosted Poppins + JetBrains Mono; no Google Fonts request from extension pages.
+- **v2.0.1 test stack** — Node unit tests, offscreen/router simulations, Playwright Chromium E2E (encrypted mock API, mixed file types, real ZIP download, a11y, release ZIP load), benchmark simulator and CI workflow.
+
+### Security
+- Removed the unused `scripting` permission; manifest description no longer says PDFs; runtime-only 30-file release ZIP (manifest at root).
+- Safe DOM construction only (no dynamic `innerHTML`), per-classroom cache isolation, safe Map/Set keys for untrusted names, protocol bump to 3.
+- Manifest host access is four exact hosts: the LMS page, its API, and both university DigitalOcean buckets.
+
+### Verification
+- `npm test`: lint + 42 unit tests + offscreen/router sims + 8 Chromium E2E tests pass.
+- Live portal: 4 classrooms, 23 subjects, 484 entries; **475 downloadable entries, 0 missing URLs** (PDF 417, PPTX 32, DOCX 17, XLSX 6, MP4 3). Details: [live audit](document/update/SUPERK_v2.0.1_LIVE_LMS_AUDIT.md).
+- Live 4A20_AI download: 27 source files, Chrome state `complete`, 27 matching ZIP entries (80,529,407 bytes); no console errors.
+- Synthetic benchmark: 25 × 2 MB fetch wall-time **86.8% lower** than serial v1.0.5 model; ZIP phase 1.9% (below Phase B gate). Details: [benchmark note](document/update/SUPERK_v2.0.1_BENCHMARK.md).
+
 ## [1.0.5] — 19 December 2026
 
 Bug-fix release for the v1.0.0 extension and companion site. See also

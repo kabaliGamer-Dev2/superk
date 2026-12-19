@@ -1,0 +1,24 @@
+{
+  "name": "superk",
+  "version": "2.0.1",
+  "private": true,
+  "description": "SuperK — independent Parul elearning PDF bulk-download extension",
+  "scripts": {
+    "test:unit": "node --test tests/unit/*.test.js",
+    "test:sim": "node tests/offscreen-sim-test.js && node tests/router-sim-test.js",
+    "test:legacy": "node tests/zip-cap-test.js && node tests/extension-regression-test.js && node tests/b64-test.js && node tests/detect-test.js && node tests/names-test.js && node tests/sanitize-test.js && node tests/zip-test.js && node tests/zip-replay-test.js",
+    "test:e2e": "playwright test",
+    "test:a11y": "playwright test tests/e2e/a11y.spec.js",
+    "lint": "eslint extension tests",
+    "bench": "node tests/bench-sim.js",
+    "test": "npm run lint && npm run test:unit && npm run test:sim && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "c8": "^12.0.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-no-unsanitized": "^4.1.5",
+    "globals": "^17.15.0"
+  }
+}

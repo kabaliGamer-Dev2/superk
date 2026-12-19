@@ -1,7 +1,8 @@
 // Test resolveNames against REAL api shapes (DSA_3A20 generic titles).
+/* global resolveNames */
 const fs = require("fs");
 const src = fs.readFileSync("extension/injected.js", "utf8");
-const start = src.indexOf("function norm(");
+const start = src.indexOf("function fileExtFromUrl(");
 const end = src.indexOf("async function scan()");
 if (start < 0 || end < 0 || start > end) { console.error("helpers not found"); process.exit(1); }
 eval(src.slice(start, end));

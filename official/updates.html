@@ -3,29 +3,29 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SuperK Updates — What Changed in v1.0.5 | SuperK by Kabali Gamer</title>
-<meta name="description" content="The SuperK update log: every release in plain language. See what v1.0.5 fixed after v1.0.0, what the original release included, and how to upgrade." />
+<title>SuperK Updates — What Changed in v2.0.1 | SuperK by Kabali Gamer</title>
+<meta name="description" content="The SuperK update log: every release in plain language. See what v2.0.1 fixes — live all-file detection, encrypted API support, faster ZIPs and the new classroom dock — plus earlier releases." />
 <link rel="canonical" href="https://superk-official.web.app/updates.html" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SuperK" />
-<meta property="og:title" content="SuperK Updates — What Changed in v1.0.5" />
-<meta property="og:description" content="Every SuperK release in plain language: what v1.0.5 fixed after v1.0.0 and what the original release included." />
+<meta property="og:title" content="SuperK Updates — What Changed in v2.0.1" />
+<meta property="og:description" content="Every SuperK release in plain language: what v2.0.1 fixes — all file types, encrypted API support, the new dock — plus earlier releases." />
 <meta property="og:url" content="https://superk-official.web.app/updates.html" />
 <meta property="og:image" content="https://superk-official.web.app/assets/og-card.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="SuperK Updates — What Changed in v1.0.5" />
-<meta name="twitter:description" content="Every SuperK release in plain language: what v1.0.5 fixed after v1.0.0 and what the original release included." />
+<meta name="twitter:title" content="SuperK Updates — What Changed in v2.0.1" />
+<meta name="twitter:description" content="Every SuperK release in plain language: what v2.0.1 fixes — all file types, encrypted API support, the new dock — plus earlier releases." />
 <meta name="twitter:image" content="https://superk-official.web.app/assets/og-card.png" />
 <link rel="icon" href="assets/favicon.ico?v=2" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="tokens.css" />
-<link rel="stylesheet" href="site.css?v=16" />
+<link rel="stylesheet" href="site.css?v=17" />
 <script>(function () { var d = document.documentElement; if (!("IntersectionObserver" in window)) return; d.classList.add("js"); setTimeout(function () { if (!d.hasAttribute("data-reveal-ready")) d.classList.remove("js"); }, 2500); })();</script>
-<script src="site.js?v=6" defer></script>
+<script src="site.js?v=7" defer></script>
 <style>
   .upd-hero { padding: 56px 0 8px; max-width: 900px; }
   .upd-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 600 14px var(--body); color: var(--ink2); }
@@ -108,10 +108,10 @@
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
-<div class="announce"><div class="wrap"><span>v1.0.5 is here — bug-fix release for one-click ZIPs</span><a href="releases/superk-1.0.5.zip">Get the ZIP</a></div></div>
+<div class="announce"><div class="wrap"><span>v2.0.1 is here — every study file, one click</span><a href="releases/superk-2.0.1.zip">Get the ZIP</a></div></div>
 <nav class="nav" aria-label="Primary">
   <div class="wrap nav-row">
-    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.5</span></a>
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v2.0.1</span></a>
     <div class="links" id="navLinks">
       <a href="index.html#features">Features</a>
       <a href="story.html">Story</a>
@@ -121,10 +121,10 @@
       <a href="feedback.html">Feedback</a>
       <a href="updates.html" aria-current="page">Updates</a>
       <a href="coffee.html">Buy a coffee</a>
-      <a class="nav-dl" href="releases/superk-1.0.5.zip">Download</a>
+      <a class="nav-dl" href="releases/superk-2.0.1.zip">Download</a>
     </div>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg></button>
-    <a class="btn btn-ink btn-sm" href="releases/superk-1.0.5.zip">Download Extension</a>
+    <a class="btn btn-ink btn-sm" href="releases/superk-2.0.1.zip">Download Extension</a>
   </div>
 </nav>
 
@@ -134,32 +134,81 @@
     <h1>What changed in SuperK</h1>
     <p class="upd-lede">Every release in plain language — what was broken, what we fixed, and what changed for you. Latest release first.</p>
     <nav class="upd-jump" aria-label="Jump to a version">
-      <a href="#v105">v1.0.5 <span>Latest</span></a>
+      <a href="#v201">v2.0.1 <span>Latest</span></a>
+      <a href="#v105">v1.0.5 <span>Previous</span></a>
       <a href="#v100">v1.0.0 <span>First release</span></a>
       <a href="https://github.com/kabaliGamer-Dev2/superk/blob/main/UPDATE_LOG.md" target="_blank" rel="noopener">Markdown update log</a>
     </nav>
   </header>
 
-  <section class="latest reveal" id="v105" aria-labelledby="latestTitle">
+  <section class="latest reveal" id="v201" aria-labelledby="latestTitle">
     <div class="latest-head">
       <div>
         <p class="latest-kicker">Current release</p>
-        <h2 id="latestTitle">v1.0.5 <span class="latest-type">Bug-fix release</span></h2>
+        <h2 id="latestTitle">v2.0.1 <span class="latest-type">All-file release</span></h2>
         <p class="latest-date"><time datetime="2026-12-19">19 December 2026</time></p>
       </div>
       <div class="latest-actions">
-        <a class="btn btn-paper" href="releases/superk-1.0.5.zip">Download v1.0.5 ZIP <span aria-hidden="true">&rarr;</span></a>
-        <a class="latest-link" href="https://github.com/kabaliGamer-Dev2/superk/releases/tag/v1.0.5" target="_blank" rel="noopener">Release on GitHub</a>
+        <a class="btn btn-paper" href="releases/superk-2.0.1.zip">Download v2.0.1 ZIP <span aria-hidden="true">&rarr;</span></a>
+        <a class="latest-link" href="https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.1" target="_blank" rel="noopener">Release on GitHub</a>
       </div>
     </div>
-    <p class="latest-lead">Reliable one-click ZIPs, the right classroom every time, a real 150 MB ceiling, and feedback rules that finally agree with the form.</p>
+    <p class="latest-lead">Every real classroom file type is detected now — PDF, PPTX, DOCX, XLSX and MP4 — after decoding the portal's encrypted API response. A classroom dock, parallel ZIP pipeline, history and per-topic downloads round out the release.</p>
     <ul class="latest-notes">
-      <li>All v1.0.0 features stay.</li>
-      <li>Extract over your existing folder, then press Reload.</li>
+      <li>Tested against 484 live entries in 23 subjects: all 475 downloadable entries found.</li>
+      <li>8 external web links and 1 un-attached assignment are not downloadable files and are deliberately skipped.</li>
+      <li>Extract over your existing folder, press Reload, and confirm the card says 2.0.1.</li>
     </ul>
   </section>
 
-  <section class="upd-block" id="fixes" aria-labelledby="fixTitle">
+  <section class="upd-block" id="v201-details" aria-labelledby="v201Title">
+    <p class="upd-section-kicker">New in v2.0.1</p>
+    <h2 class="upd-h2" id="v201Title">Everything the classroom actually contains.</h2>
+    <p class="upd-sub">Tested against the live portal: 23 subjects, 484 content entries, 475 downloadable files and zero missed file URLs.</p>
+    <div class="fix-grid stagger">
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">01</span>
+        <h3>PDF, PPTX, DOCX, XLSX and MP4 — all detected</h3>
+        <p>SuperK now classifies files from their real URL type instead of trusting the portal's <code>kind</code> label. A slide deck wrongly tagged <code>pdf</code>, a Word worksheet, an Excel plan or an MP4 lesson all appear and keep their proper extension.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">02</span>
+        <h3>Reads the portal's encrypted API response</h3>
+        <p>The current subjects API returns an AES-GCM envelope containing gzipped JSON, not plain JSON. SuperK decodes it the same way the public portal client does — entirely inside the page, with no extra server and no stored token.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">03</span>
+        <h3>Finds the right subject after the portal UI change</h3>
+        <p>The selected subject is now a <code>span[aria-current=page]</code>, not a button. The scanner reads both, and still returns a clean empty state at the Subjects root.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">04</span>
+        <h3>Dock, history, per-topic ZIP</h3>
+        <p>A collapsible classroom dock puts Download all at the bottom of the page. Local ✓ markers, optional “Skip already downloaded”, per-topic ZIP buttons, search and a settings page are included.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">05</span>
+        <h3>Smarter, more reliable downloads</h3>
+        <p>Validated size pre-flight runs before fetching. Small subjects fetch in parallel; over 150 MB SuperK automatically switches to individual Chrome downloads. Cancel, retry failed files, and success is reported only after Chrome confirms the save.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">06</span>
+        <h3>Smaller permissions, fewer external requests</h3>
+        <p>The unused <code>scripting</code> permission is gone; access is narrowed to the portal, its API and the two exact DigitalOcean file hosts. Popup and options fonts are bundled locally instead of loaded from Google.</p>
+      </article>
+    </div>
+    <div class="also reveal">
+      <h3>By the numbers from the live audit</h3>
+      <ul>
+        <li><b>475 downloadable files:</b> PDF 417 · PPTX 32 · DOCX 17 · XLSX 6 · MP4 3.</li>
+        <li><b>471 unique file URLs</b>, all replying HTTP 200 with Content-Length to HEAD.</li>
+        <li><b>3 subjects over 150 MB</b> take the automatic individual-download fallback (all files still detected).</li>
+        <li>One live 27-file subject was downloaded end-to-end: 27 ZIP entries matched the scan result exactly and Chrome reported the save complete.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="upd-block" id="v105" aria-labelledby="fixTitle">
     <p class="upd-section-kicker">Fixed in v1.0.5</p>
     <h2 class="upd-h2" id="fixTitle">Six fixes, each traced to its cause.</h2>
     <p class="upd-sub">Nothing hidden behind the release note — here is what was wrong and what the extension does now.</p>
@@ -208,11 +257,11 @@
 
   <section class="upgrade reveal" aria-labelledby="upgradeTitle">
     <p class="upd-section-kicker">Upgrading</p>
-    <h2 class="upd-h2" id="upgradeTitle">Already on v1.0.0? Three steps.</h2>
+    <h2 class="upd-h2" id="upgradeTitle">Already on v1.0.5 or older? Three steps.</h2>
     <ol class="upgrade-steps">
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">1</span>
-        <div><h3>Download and extract</h3><p>Grab <code>superk-1.0.5.zip</code> and extract it over your existing SuperK folder.</p></div>
+        <div><h3>Download and extract</h3><p>Grab <code>superk-2.0.1.zip</code> and extract it over your existing SuperK folder.</p></div>
       </li>
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">2</span>
@@ -220,7 +269,7 @@
       </li>
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">3</span>
-        <div><h3>Check the version</h3><p>The card should say <b>1.0.5</b>. Open a classroom and try <b>Download all</b>.</p></div>
+        <div><h3>Check the version</h3><p>The card should say <b>2.0.1</b>. Open a classroom and try <b>Download all</b>.</p></div>
       </li>
     </ol>
     <div class="upgrade-actions">
@@ -250,7 +299,7 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v1.0.5 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
+    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v2.0.1 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
     <nav class="foot-links" aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="story.html">Story</a>

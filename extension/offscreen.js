@@ -1,23 +1,30 @@
-/* offscreen.js — runs inside the offscreen document (a real DOM page), where
-   Blob URLs work. Owns the whole ZIP pipeline: size-cap check, fetch loop,
-   JSZip build, then asks the service worker to save. Offscreen documents only
-   get chrome.runtime (chrome.downloads is undefined here), so the worker owns
-   chrome.downloads. Mirrors the old in-SW logic exactly (same sanitize, folder
-   layout, duplicate numbering, progress/response shapes) so popup.js needs
-   zero changes. */
+/* offscreen.js — DOM-capable ZIP worker for v2.0.1.
+   Owns the fast fetch/ZIP pipeline (shared lib/download-core.js + zip-build.js).
+   Offscreen documents only get chrome.runtime, so the service worker performs
+   chrome.downloads and tracks real completion. */
 
-function sanitize(s) {
-  return String(s || "file").replace(/[\\/:*?"<>|#%&{}$!'@+=`~]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "file";
+const core = globalThis.SuperKCore;
+const ziplib = globalThis.SuperKZip;
+
+let active = null;
+
+function subjectFromMessage(msg) {
+  return core.sanitize(msg.subject || "Subject").slice(0, 60) || "Subject";
 }
 
-/* Save through the service worker — the only extension API an offscreen
-   document may call is chrome.runtime, so a direct chrome.downloads call here
-   fails with "Cannot read properties of undefined". The blob URL is valid
-   while this document stays open. */
-function requestSave(url, filename) {
-  return new Promise((resolve, reject) => {
+function report(jobId, update) {
+  const message = Object.assign({ type: "PU_ZIP_PROGRESS", jobId: jobId }, update);
+  try { Promise.resolve(chrome.runtime.sendMessage(message)).catch(function () {}); } catch (e) { /* worker gone */ }
+}
+
+function finish(jobId, payload) {
+  try { Promise.resolve(chrome.runtime.sendMessage(Object.assign({ type: "PU_ZIP_DONE", jobId: jobId }, payload))).catch(function () {}); } catch (e) { /* worker gone */ }
+}
+
+function requestSave(url, filename, jobId) {
+  return new Promise(function (resolve, reject) {
     try {
-      chrome.runtime.sendMessage({ type: "PU_ZIP_SAVE", url, filename }, (res) => {
+      chrome.runtime.sendMessage({ type: "PU_ZIP_SAVE", url: url, filename: filename, jobId: jobId }, function (res) {
         const err = chrome.runtime.lastError;
         if (err) { reject(new Error(err.message || "save message failed")); return; }
         if (res && res.ok) resolve(res.id);
@@ -27,152 +34,130 @@ function requestSave(url, filename) {
   });
 }
 
-const ZIP_CAP = 150 * 1024 * 1024; // refuse to buffer more than this into RAM
-const FILE_TIMEOUT = 90000; // one slow file must not hang the whole zip
-
-async function headSize(url) {
-  try {
-    const r = await fetch(url, { method: "HEAD" });
-    const n = parseInt(r.headers.get("content-length") || "0", 10);
-    return Number.isFinite(n) ? n : 0;
-  } catch {
-    return 0;
-  }
+function blobToDataUrl(blob) {
+  return blob.arrayBuffer().then(function (buf) {
+    let bin = "";
+    const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return "data:application/zip;base64," + btoa(bin);
+  });
 }
 
-async function fetchBuf(url) {
-  const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), FILE_TIMEOUT);
+async function saveAndFinish(jobId, result, subject, msg) {
+  let blobUrl = null;
   try {
-    const r = await fetch(url, { signal: ctl.signal });
-    if (!r.ok) {
-      const e = new Error("HTTP " + r.status);
-      e.status = r.status;
-      throw e;
-    }
-    return await r.arrayBuffer();
-  } finally {
-    clearTimeout(t);
-  }
-}
-
-chrome.runtime.onMessage.addListener((msg) => {
-  if (!msg || msg.type !== "PU_ZIP_START") return;
-  void handleZipJob(msg);
-});
-
-async function handleZipJob(msg) {
-  const jobId = msg.jobId;
-  const items = msg.items || [];
-  const subject = sanitize(msg.subject || "Subject").slice(0, 60) || "Subject";
-  const prog = (phase, doneN, total, ok, fail) =>
-    chrome.runtime.sendMessage({ type: "PU_ZIP_PROGRESS", jobId, phase, done: doneN, total, ok, fail }).catch(() => {});
-  const finish = (payload) =>
-    chrome.runtime.sendMessage(Object.assign({ type: "PU_ZIP_DONE", jobId }, payload)).catch(() => {});
-  try {
-    if (typeof JSZip === "undefined") {
-      finish({ ok: false, reason: "lib", error: "zip library failed to load inside the extension" });
-      return;
-    }
-    // 1. estimate total so a huge subject can't OOM the page
-    let total = 0, unknown = 0;
-    for (const it of items) {
-      const n = await headSize(it.url);
-      if (n > 0) total += n; else unknown++;
-    }
-    if (total > ZIP_CAP) {
-      finish({ ok: false, reason: "too-big", total });
-      return;
-    }
-    // 2. fetch every file (90s cap each, failures counted not thrown)
-    const zip = new JSZip();
-    let ok = 0, fail = 0, denied = 0;
-    let lastErr = "";
-    let fetched = 0;
-    const seen = {};
-    for (let i = 0; i < items.length; i++) {
-      const it = items[i];
+    const blob = result.blob;
+    const filename = result.filename || ("Parul/" + subject + ".zip");
+    if (typeof URL !== "undefined" && typeof URL.createObjectURL === "function") {
+      blobUrl = URL.createObjectURL(blob);
       try {
-        const buf = await fetchBuf(it.url);
-        // HEAD can fail (signed URLs / no CORS) leaving "unknown" sizes. Count
-        // the real bytes too so the memory ceiling still holds in that case.
-        fetched += buf.byteLength;
-        if (fetched > ZIP_CAP) {
-          finish({ ok: false, reason: "too-big", total: fetched });
+        report(jobId, { phase: "save", done: result.total, total: result.total, ok: result.zipped, fail: result.failed, bytesDone: result.bytes, zipName: filename });
+        const id = await requestSave(blobUrl, filename, jobId);
+        finish(jobId, {
+          ok: true, zipped: result.zipped, failed: result.failed,
+          downloadId: id, zipName: filename, total: result.total, bytes: result.bytes,
+          failedItems: result.failedItems || []
+        });
+      } catch (e) {
+        if (typeof blob.size === "number" && blob.size < 10 * 1024 * 1024) {
+          const dataUrl = await blobToDataUrl(blob);
+          report(jobId, { phase: "save", done: result.total, total: result.total, ok: result.zipped, fail: result.failed, bytesDone: result.bytes, zipName: filename });
+          const id = await requestSave(dataUrl, filename, jobId);
+          finish(jobId, {
+            ok: true, zipped: result.zipped, failed: result.failed,
+            downloadId: id, zipName: filename, total: result.total, bytes: result.bytes,
+            failedItems: result.failedItems || []
+          });
           return;
         }
-        let name = sanitize(it.display || it.title) + ".pdf";
-        if (seen[name]) { seen[name] += 1; name = name.replace(/\.pdf$/, ` ${seen[name]}.pdf`); }
-        else seen[name] = 1;
-        zip.file(`${sanitize(it.topic)}/${name}`, buf);
-        ok++;
-      } catch (e) {
-        fail++;
-        lastErr = String((e && e.message) || e).slice(0, 120);
-        if (e && (e.status === 403 || e.status === 404)) denied++;
+        finish(jobId, { ok: false, reason: "save", error: core.cleanError(e), zipped: result.zipped, failed: result.failed });
       }
-      prog("fetch", ok + fail, items.length, ok, fail);
+    } else {
+      const dataUrl = await blobToDataUrl(blob);
+      const id = await requestSave(dataUrl, filename, jobId);
+      finish(jobId, { ok: true, zipped: result.zipped, failed: result.failed, downloadId: id, zipName: filename, total: result.total, bytes: result.bytes, failedItems: result.failedItems || [] });
     }
-    if (!ok) {
-      finish({ ok: false, reason: denied === fail && fail > 0 ? "expired" : "all-failed", fail, error: lastErr });
-      return;
-    }
-    // 3+4. build + save. Blob URL where available, else base64 data URL
-    // (needs no Blob API at all — covers old browsers end to end).
-    const canBlob = (typeof URL !== "undefined" && typeof URL.createObjectURL === "function");
-    if (!canBlob) {
-      try {
-        const b64 = await zip.generateAsync({ type: "base64", compression: "STORE" }, (meta) => {
-          prog("zip", Math.round(meta.percent), 100, ok, fail);
-        });
-        await requestSave("data:application/zip;base64," + b64, `Parul/${subject}.zip`);
-      } catch (e) {
-        finish({ ok: false, reason: "save", error: String((e && e.message) || e).slice(0, 160) });
-        return;
-      }
-      prog("done", items.length, items.length, ok, fail);
-      finish({ ok: true, zipped: ok, failed: fail });
-      return;
-    }
-    // 3. compress
-    prog("zip", 0, 1, ok, fail);
-    let blob;
-    try {
-      blob = await zip.generateAsync({ type: "blob", compression: "STORE" }, (meta) => {
-        prog("zip", Math.round(meta.percent), 100, ok, fail);
-      });
-    } catch (e) {
-      finish({ ok: false, reason: "generate", error: String((e && e.message) || e).slice(0, 160) });
-      return;
-    }
-    // 4. save one zip (blob URL created HERE in the document, where it exists;
-    //    with data-URL fallback for small zips)
-    try {
-      const url = URL.createObjectURL(blob);
-      try {
-        await requestSave(url, `Parul/${subject}.zip`);
-      } catch (e) {
-        if (blob.size < 10 * 1024 * 1024) {
-          const buf = await blob.arrayBuffer();
-          let bin = "";
-          const bytes = new Uint8Array(buf);
-          for (let i = 0; i < bytes.length; i += 0x8000) {
-            bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
-          }
-          const dataUrl = "data:application/zip;base64," + btoa(bin);
-          await requestSave(dataUrl, `Parul/${subject}.zip`);
-        } else {
-          throw e;
-        }
-      }
-      setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
-    } catch (e) {
-      finish({ ok: false, reason: "save", error: String((e && e.message) || e).slice(0, 160) });
-      return;
-    }
-    prog("done", items.length, items.length, ok, fail);
-    finish({ ok: true, zipped: ok, failed: fail });
   } catch (e) {
-    finish({ ok: false, reason: "error", error: String((e && e.message) || e).slice(0, 200) });
+    finish(jobId, { ok: false, reason: "save", error: core.cleanError(e) });
+  } finally {
+    if (blobUrl) setTimeout(function () { try { URL.revokeObjectURL(blobUrl); } catch (e) { /* already gone */ } }, 60000);
   }
 }
+
+async function handleZipJob(msg) {
+  if (active) {
+    finish(msg.jobId, { ok: false, reason: "busy", error: "another zip job is active" });
+    return;
+  }
+  const jobId = msg.jobId;
+  const controller = new AbortController();
+  active = { jobId: jobId, controller: controller };
+  const subject = subjectFromMessage(msg);
+  const items = Array.isArray(msg.items) ? msg.items : [];
+  const concurrency = Math.max(2, Math.min(8, Math.floor(Number(msg.concurrency) || core.FETCH_CONCURRENCY)));
+  let lastPhase = "";
+
+  try {
+    if (!globalThis.SuperKZip || !globalThis.SuperKCore) {
+      finish(jobId, { ok: false, reason: "lib", error: "shared ZIP library failed to load" });
+      return;
+    }
+    report(jobId, { phase: "preflight", done: 0, total: items.length, ok: 0, fail: 0, bytesDone: 0, zipName: "Parul/" + subject + ".zip" });
+
+    let budget = null;
+    /* G-04: only run HEAD pre-flight when a live CDN validation proved it
+       reliable. It stays disabled until that evidence exists. */
+    if (core.HEAD_PREFLIGHT_VALIDATED) {
+      const probe = await core.probeSizes(items, { signal: controller.signal });
+      if (probe.knownTotal > core.ZIP_CAP) {
+        finish(jobId, { ok: false, reason: "too-big", total: probe.knownTotal, fail: 0 });
+        return;
+      }
+      budget = probe;
+    }
+    void budget;
+
+    const result = await ziplib.runZipPipeline({
+      items: items,
+      subject: subject,
+      JSZip: globalThis.JSZip,
+      type: "blob",
+      signal: controller.signal,
+      concurrency: concurrency,
+      onProgress: function (p) {
+        lastPhase = p.phase;
+        report(jobId, {
+          phase: p.phase, done: p.done, total: p.total, ok: p.ok, fail: p.fail,
+          bytesDone: p.bytesDone, bytesTotal: p.bytesTotal,
+          zipPercent: p.zipPercent, zipName: "Parul/" + subject + ".zip"
+        });
+      }
+    });
+
+    if (!result.ok) {
+      finish(jobId, {
+        ok: false, reason: result.reason || "error",
+        error: result.error || "", fail: result.failed || result.fail || 0,
+        total: result.total, bytes: result.bytes
+      });
+      return;
+    }
+    await saveAndFinish(jobId, result, subject, msg);
+  } catch (e) {
+    finish(jobId, { ok: false, reason: e && e.reason ? e.reason : (lastPhase === "zip" ? "generate" : "error"), error: core.cleanError(e) });
+  } finally {
+    if (active && active.jobId === jobId) active = null;
+  }
+}
+
+chrome.runtime.onMessage.addListener(function (msg) {
+  if (!msg) return;
+  if (msg.type === "PU_ZIP_START") { void handleZipJob(msg); return; }
+  if (msg.type === "PU_ZIP_CANCEL") {
+    if (active && (!msg.jobId || msg.jobId === active.jobId)) {
+      try { active.controller.abort(); } catch (e) { /* already aborted */ }
+    }
+  }
+});

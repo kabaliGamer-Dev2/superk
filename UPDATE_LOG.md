@@ -7,8 +7,45 @@ For the file-level record, see [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Released | Type | Highlights |
 |---|---|---|---|
+| [2.0.1](#v201--all-file-detection--faster-zips) | 19 December 2026 | Feature release | PDF, PPTX, DOCX, XLSX and MP4 detection; encrypted API decoding; classroom dock; faster ZIP pipeline; history, options and cancel/retry |
 | [1.0.5](#v105--bug-fix-release) | 19 December 2026 | Bug-fix release | Reliable one-click ZIPs, correct classroom lists, a real 150 MB ceiling, feedback form and database agreement |
 | [1.0.0](#v100--first-public-release) | October 2026 | First public release | One-click subject ZIPs, automatic subject detection, smart filenames, instant quick filter |
+
+---
+
+## v2.0.1 — All-file detection + faster ZIPs
+
+**Released:** 19 December 2026
+
+**Download:** [superk-2.0.1.zip](official/releases/superk-2.0.1.zip)
+**GitHub release:** [SuperK v2.0.1](https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.1)
+
+This release fixes the live detection gaps found in v1.0.5 and adds the approved v2.0.1 download workflow. It was tested against the real Parul elearning portal: **4 classrooms, 23 subjects, 484 content entries, 475 downloadable files and zero missing file URLs**.
+
+### Detected and fixed from the live portal
+
+- **PPTX, DOCX, XLSX and MP4 were being missed.** The v1.0.5 scanner only accepted `kind === "pdf"` or a `.pdf` URL. The portal marks most files as `document`, uses `downloadable` and `presentation` too, and sometimes labels a `.pptx` as `kind: "pdf"`. SuperK now classifies files from their real URL extension and supports **PDF, PPTX, DOCX, XLSX and MP4**.
+- **The subjects API is encrypted.** The live response is `{response:"<iv>.<ciphertext>", z:1}` — AES-GCM over gzipped JSON. v1.0.5 read `j.items` directly, saw no API items, and fell back to PDFs already seen in the performance cache. SuperK now decodes the envelope with the portal's public client cipher (`aes-gcm-v2+gzip`) in the page, with no extra server.
+- **The breadcrumb changed to a span.** The selected subject is now `span[aria-current="page"]`, not a button. The scanner now reads both and correctly detects the current subject, including the `Subjects` root state.
+- **A missing live CDN host would have blocked 94 files.** Both exact DigitalOcean hosts — the older `edorer-parul-elearning.sgp1…` bucket and the current `edorer-elearning-parul-c5bfac.sgp1.cdn…` host — are now in `host_permissions`.
+- **Every extension and download path now preserves the real file type.** ZIP entries, per-file names and signature checks no longer force `.pdf`; OOXML ZIP signatures, MP4 `ftyp`, PDF headers and HTML/login rejection are validated per type.
+- **The size pre-flight is live-validated.** 471/471 unique file URLs returned HTTP 200 + Content-Length to HEAD. Three subjects over 150 MB automatically switch from one ZIP to the all-file individual-download fallback; no files are dropped.
+
+### New in v2.0.1
+
+- **Classroom dock** — collapsed bottom pill on classroom pages; expand for search, grouped file list, selection, per-topic ZIP and Download all. Dismiss for the session; keyboard Escape returns to the pill.
+- **Faster shared ZIP pipeline** — six-way fetch pool, size pre-flight, a hard 150 MB real-byte ceiling, one retry on 429/503, cancel, and retry of failed files.
+- **Real save completion** — Chrome `downloads.onChanged` tracking plus one persisted job state; no more success before Chrome confirms the file or ZIP.
+- **Local download history** — ✓ downloaded markers and optional “Skip already downloaded”; stored only in `chrome.storage.local`, keyed by origin+pathname.
+- **Options page** — dock switch, concurrency, per-file gap, skip-downloaded, clear history, clear cache, reset and copy diagnostics.
+- **Security/maintenance** — removed unused `scripting` permission, exact CDN hosts only, safe pattern-escaped titles/quotes, self-hosted Poppins and JetBrains Mono (no Google Fonts request from extension pages), and per-classroom caches.
+
+### Verification for this release
+
+- `npm test` passes: lint, 42 unit tests, offscreen + router simulations, and 8 real Chromium E2E tests (including encrypted-envelope API, mixed file types, full ZIP download, accessibility and the official release ZIP load check).
+- Live audit validated all **475** downloadable entries across 4 classrooms, 0 missing / 0 extra. A live 27-file (80.5 MB) **4A20_AI** ZIP contained all 27 entries (PDF 11, PPTX 7, DOCX 6, XLSX 2, MP4 1), Chrome reported complete, and the entries matched the stored scan plan exactly.
+- Synthetic benchmark (150 ms latency, 2 MB/s per-stream cap): 25 × 2 MB fetch wall-time was **86.8% lower** than the serial v1.0.5 model; ZIP phase 1.9% (below the 15% Phase B gate). Details: `document/update/SUPERK_v2.0.1_LIVE_LMS_AUDIT.md` and `SUPERK_v2.0.1_BENCHMARK.md`.
+- The official `superk-2.0.1.zip` loads from a clean extraction in a clean Chromium profile.
 
 ---
 

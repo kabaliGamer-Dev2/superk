@@ -13,6 +13,31 @@ JSZip itself incorporates **pako** (<https://github.com/nodeca/pako>), used unde
 
 ---
 
+## Self-hosted fonts (extension pages only)
+
+The extension bundles the following WOFF2 font files in `extension/fonts/` for
+the popup and options page. They are served from inside the extension — no
+request goes to Google Fonts.
+
+### Poppins
+
+- Copyright 2014–2017 Indian Type Foundry (info@indiantypefoundry.com)
+- Licensed under the **SIL Open Font License, Version 1.1**
+- Upstream: <https://github.com/itfoundry/Poppins>
+- Includes weights 400, 500, 600 and 700 (Latin and Latin Extended subsets).
+
+### JetBrains Mono
+
+- Copyright 2020 The JetBrains Mono Project Authors
+- Licensed under the **SIL Open Font License, Version 1.1**
+- Upstream: <https://github.com/JetBrains/JetBrainsMono>
+- Variable font (weight 400–700), Latin and Latin Extended subsets.
+
+The SIL Open Font License 1.1 text is available at
+<https://openfontlicense.org/open-font-license-official-text/>.
+
+---
+
 ## Website (`official/`)
 
 ### qrcode-generator v1.4.4

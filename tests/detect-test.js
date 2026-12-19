@@ -1,3 +1,4 @@
+/* global fuzzy */
 const fs = require("fs");
 const src = fs.readFileSync("extension/injected.js", "utf8");
 const start = src.indexOf("function fuzzy(");

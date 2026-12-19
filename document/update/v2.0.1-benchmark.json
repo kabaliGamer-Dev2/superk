@@ -1,0 +1,134 @@
+{
+  "generatedAt": "2026-12-19T09:30:41.528Z",
+  "note": "Synthetic benchmark; network timers scaled by 50 for speed. Simulated fetch seconds = scaled measured ms; ZIP time is actual measured CPU time (not scaled). Not a live-network claim.",
+  "scale": 50,
+  "latencyMs": 150,
+  "perStreamBandwidthBps": 2097152,
+  "profiles": [
+    {
+      "profile": "5 files × 2 MB",
+      "baseline": {
+        "ok": true,
+        "fetchMs": 254.92079999999999,
+        "zipMs": 28.570699999999988,
+        "totalMs": 283.4915,
+        "simulatedFetchSeconds": 12.75,
+        "simulatedZipSeconds": 0.03,
+        "simulatedTotalSeconds": 12.78
+      },
+      "v201": {
+        "ok": true,
+        "reason": null,
+        "zipped": 5,
+        "fetchMs": 37.70269999999999,
+        "zipMs": 33.11689999999999,
+        "totalMs": 70.81959999999998,
+        "simulatedFetchSeconds": 1.89,
+        "simulatedZipSeconds": 0.03,
+        "simulatedTotalSeconds": 1.92,
+        "zipShareOfSimulatedJobPct": 1.6
+      },
+      "fetchWallTimeLowerPct": 85.2
+    },
+    {
+      "profile": "25 files × 2 MB",
+      "baseline": {
+        "ok": true,
+        "fetchMs": 1154.1116000000002,
+        "zipMs": 128.44259999999986,
+        "totalMs": 1282.5542,
+        "simulatedFetchSeconds": 57.71,
+        "simulatedZipSeconds": 0.13,
+        "simulatedTotalSeconds": 57.84
+      },
+      "v201": {
+        "ok": true,
+        "reason": null,
+        "zipped": 25,
+        "fetchMs": 152.28019999999992,
+        "zipMs": 151.2536,
+        "totalMs": 303.5337999999999,
+        "simulatedFetchSeconds": 7.61,
+        "simulatedZipSeconds": 0.15,
+        "simulatedTotalSeconds": 7.76,
+        "zipShareOfSimulatedJobPct": 1.9
+      },
+      "fetchWallTimeLowerPct": 86.8
+    },
+    {
+      "profile": "100 files × 1 MB",
+      "baseline": {
+        "ok": true,
+        "fetchMs": 3094.9027000000006,
+        "zipMs": 252.6855999999998,
+        "totalMs": 3347.5883000000003,
+        "simulatedFetchSeconds": 154.75,
+        "simulatedZipSeconds": 0.25,
+        "simulatedTotalSeconds": 155
+      },
+      "v201": {
+        "ok": true,
+        "reason": null,
+        "zipped": 100,
+        "fetchMs": 327.27300000000014,
+        "zipMs": 301.1749,
+        "totalMs": 628.4479000000001,
+        "simulatedFetchSeconds": 16.36,
+        "simulatedZipSeconds": 0.3,
+        "simulatedTotalSeconds": 16.66,
+        "zipShareOfSimulatedJobPct": 1.8
+      },
+      "fetchWallTimeLowerPct": 89.4
+    },
+    {
+      "profile": "40 files × 4 MB (160 MB)",
+      "baseline": {
+        "ok": false,
+        "reason": "too-big",
+        "fetchMs": 612.8199000000004,
+        "totalMs": 612.8199000000004,
+        "simulatedFetchSeconds": 30.64,
+        "simulatedZipSeconds": 0,
+        "simulatedTotalSeconds": 30.64
+      },
+      "v201": {
+        "ok": false,
+        "reason": "too-big",
+        "zipped": 0,
+        "fetchMs": 332.0618999999997,
+        "zipMs": 0,
+        "totalMs": 332.0618999999997,
+        "simulatedFetchSeconds": 16.6,
+        "simulatedZipSeconds": 0,
+        "simulatedTotalSeconds": 16.6,
+        "zipShareOfSimulatedJobPct": 0
+      },
+      "fetchWallTimeLowerPct": null
+    },
+    {
+      "profile": "1 file × 2 MB",
+      "baseline": {
+        "ok": true,
+        "fetchMs": 36.73670000000038,
+        "zipMs": 5.979399999999259,
+        "totalMs": 42.71609999999964,
+        "simulatedFetchSeconds": 1.84,
+        "simulatedZipSeconds": 0.01,
+        "simulatedTotalSeconds": 1.85
+      },
+      "v201": {
+        "ok": true,
+        "reason": null,
+        "zipped": 1,
+        "fetchMs": 25.410100000000057,
+        "zipMs": 6.2247000000006665,
+        "totalMs": 31.634800000000723,
+        "simulatedFetchSeconds": 1.27,
+        "simulatedZipSeconds": 0.01,
+        "simulatedTotalSeconds": 1.28,
+        "zipShareOfSimulatedJobPct": 0.8
+      },
+      "fetchWallTimeLowerPct": 30.8
+    }
+  ]
+}
