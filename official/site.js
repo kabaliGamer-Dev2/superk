@@ -222,6 +222,7 @@
     if (!/^https?:$/.test(window.location.protocol)) return;
     var slug = "index";
     if (path.indexOf("feedback") !== -1) slug = "feedback";
+    else if (path.indexOf("updates") !== -1) slug = "updates";
     else if (path.indexOf("story") !== -1) slug = "story";
     else if (path.indexOf("installation") !== -1) slug = "installation";
     else if (path.indexOf("terms") !== -1) slug = "terms";

@@ -3,6 +3,8 @@
 A plain-language history of SuperK releases: what each version brings and what it fixes.
 For the file-level record, see [CHANGELOG.md](CHANGELOG.md).
 
+**Web version:** [superk-official.web.app/updates.html](https://superk-official.web.app/updates.html)
+
 | Version | Released | Type | Highlights |
 |---|---|---|---|
 | [1.0.5](#v105--bug-fix-release) | 19 December 2026 | Bug-fix release | Reliable one-click ZIPs, correct classroom lists, a real 150 MB ceiling, feedback form and database agreement |

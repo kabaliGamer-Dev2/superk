@@ -3,7 +3,7 @@
 One-click PDF + ZIP downloads for Parul University elearning classrooms, plus its official website.
 
 **Live site:** https://superk-official.web.app · **Feedback:** https://superk-official.web.app/feedback.html
-**Current release:** v1.0.5 — see the [Update Log](UPDATE_LOG.md) and [GitHub releases](https://github.com/kabaliGamer-Dev2/superk/releases).
+**Current release:** v1.0.5 — see the [Update Log](UPDATE_LOG.md), the [web update log](https://superk-official.web.app/updates.html) or [GitHub releases](https://github.com/kabaliGamer-Dev2/superk/releases).
 
 ## What it does
 

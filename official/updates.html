@@ -1,0 +1,298 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SuperK Updates — What Changed in v1.0.5 | SuperK by Kabali Gamer</title>
+<meta name="description" content="The SuperK update log: every release in plain language. See what v1.0.5 fixed after v1.0.0, what the original release included, and how to upgrade." />
+<link rel="canonical" href="https://superk-official.web.app/updates.html" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="SuperK" />
+<meta property="og:title" content="SuperK Updates — What Changed in v1.0.5" />
+<meta property="og:description" content="Every SuperK release in plain language: what v1.0.5 fixed after v1.0.0 and what the original release included." />
+<meta property="og:url" content="https://superk-official.web.app/updates.html" />
+<meta property="og:image" content="https://superk-official.web.app/assets/og-card.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="SuperK Updates — What Changed in v1.0.5" />
+<meta name="twitter:description" content="Every SuperK release in plain language: what v1.0.5 fixed after v1.0.0 and what the original release included." />
+<meta name="twitter:image" content="https://superk-official.web.app/assets/og-card.png" />
+<link rel="icon" href="assets/favicon.ico?v=2" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="tokens.css" />
+<link rel="stylesheet" href="site.css?v=16" />
+<script>(function () { var d = document.documentElement; if (!("IntersectionObserver" in window)) return; d.classList.add("js"); setTimeout(function () { if (!d.hasAttribute("data-reveal-ready")) d.classList.remove("js"); }, 2500); })();</script>
+<script src="site.js?v=6" defer></script>
+<style>
+  .upd-hero { padding: 56px 0 8px; max-width: 900px; }
+  .upd-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 600 14px var(--body); color: var(--ink2); }
+  .upd-kicker::before { content: ""; width: 28px; height: 3px; border-radius: 99px; background: var(--ink); }
+  .upd-hero h1 { font: 800 clamp(36px, 5.2vw, 58px)/1.04 var(--display); letter-spacing: -.035em; margin: 0 0 16px; text-wrap: balance; }
+  .upd-lede { max-width: 61ch; margin: 0; color: var(--ink2); font-size: clamp(15.5px, 1.7vw, 18px); line-height: 1.68; }
+  .upd-jump { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 24px; }
+  .upd-jump a { display: inline-flex; align-items: baseline; gap: 7px; border: 1.5px solid var(--ink); border-radius: 99px; padding: 8px 15px; background: var(--card); color: var(--ink); text-decoration: none; font: 600 13px var(--body); box-shadow: 2px 2px 0 rgba(42, 37, 41, .9); transition: transform .12s var(--ease), box-shadow .14s var(--ease); }
+  .upd-jump a:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 rgba(42, 37, 41, .9); }
+  .upd-jump a span { color: var(--mut); font-weight: 500; font-size: 12.5px; }
+
+  .latest { margin-top: 30px; padding: clamp(24px, 4vw, 40px); border-radius: 24px; background: var(--ink); color: var(--acc-ink); box-shadow: 6px 6px 0 rgba(42, 37, 41, .2); }
+  .latest-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
+  .latest-kicker { margin: 0 0 8px; font: 600 13.5px var(--body); color: #c9c5cf; }
+  .latest h2 { margin: 0; font: 800 clamp(34px, 4.4vw, 50px)/1.04 var(--display); letter-spacing: -.03em; }
+  .latest-type { display: inline-block; margin-left: 6px; font: 600 clamp(15px, 1.6vw, 18px) var(--body); letter-spacing: 0; color: #d8d3dd; white-space: nowrap; }
+  .latest-date { margin: 10px 0 0; font: 500 13.5px var(--body); color: #c9c5cf; }
+  .latest-actions { display: flex; flex-direction: column; align-items: flex-start; gap: 11px; padding-bottom: 3px; }
+  .latest-actions .btn { box-shadow: none; }
+  .latest-actions .btn:hover { box-shadow: 3px 3px 0 rgba(243, 240, 231, .35); }
+  .latest-link { color: var(--acc-ink); font: 600 13px var(--body); text-decoration: underline; text-underline-offset: 3px; }
+  .latest-lead { max-width: 62ch; margin: 24px 0 0; color: #e9e5df; font-size: clamp(16px, 1.6vw, 19px); line-height: 1.65; }
+  .latest-notes { display: flex; flex-wrap: wrap; gap: 7px 22px; margin: 20px 0 0; padding: 0; list-style: none; color: #c9c5cf; font-size: 13.5px; }
+  .latest-notes li::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 99px; background: var(--acc-ink); vertical-align: 1px; }
+
+  .upd-block { padding-top: 56px; }
+  .upd-section-kicker { margin: 0 0 8px; font: 600 14px var(--body); color: var(--ink2); }
+  .upd-h2 { margin: 0 0 10px; font: 700 clamp(27px, 3.3vw, 37px)/1.16 var(--display); letter-spacing: -.025em; text-wrap: balance; }
+  .upd-sub { max-width: 62ch; margin: 0; color: var(--ink2); font-size: 15px; line-height: 1.65; }
+  .fix-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 25px; }
+  .fix { background: var(--card); border: 1.5px solid var(--ink); border-radius: 18px; padding: 23px 24px 22px; box-shadow: 3px 3px 0 rgba(42, 37, 41, .9); }
+  .fix-num { display: inline-grid; place-items: center; width: 36px; height: 36px; margin-bottom: 13px; border-radius: 10px; background: var(--ink); color: var(--acc-ink); font: 700 13px var(--mono); }
+  .fix h3 { margin: 0 0 7px; font: 700 18px/1.3 var(--display); letter-spacing: -.012em; text-wrap: balance; }
+  .fix p { margin: 0; color: var(--ink2); font-size: 14px; line-height: 1.68; }
+  .fix code, .also code { font: 600 12px var(--mono); background: var(--paper2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; }
+  .also { margin-top: 18px; padding: 22px 24px; border: 1.5px dashed var(--ink); border-radius: 18px; background: rgba(251, 249, 243, .55); }
+  .also h3 { margin: 0 0 7px; font: 700 17px var(--display); }
+  .also ul { margin: 0; padding-left: 20px; color: var(--ink2); font-size: 14px; line-height: 1.7; }
+  .also li + li { margin-top: 3px; }
+
+  .upgrade { margin-top: 56px; padding: clamp(23px, 3.8vw, 38px); border: 1.5px solid var(--ink); border-radius: 22px; background: var(--card); box-shadow: 4px 4px 0 rgba(42, 37, 41, .9); }
+  .upgrade-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 24px 0 0; padding: 0; list-style: none; }
+  .upgrade-step { display: flex; gap: 13px; align-items: flex-start; padding: 17px 17px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--paper); }
+  .step-num { flex: none; display: inline-grid; place-items: center; width: 31px; height: 31px; border-radius: 9px; background: var(--ink); color: var(--acc-ink); font: 700 13px var(--mono); }
+  .upgrade-step h3 { margin: 3px 0 5px; font: 700 15.5px/1.3 var(--display); }
+  .upgrade-step p { margin: 0; color: var(--ink2); font-size: 13.5px; line-height: 1.62; }
+  .upgrade-step code { font: 600 11.5px var(--mono); background: var(--paper2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 5px; word-break: break-word; }
+  .upgrade-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 22px; }
+
+  .origin { margin-top: 56px; padding: clamp(23px, 3.8vw, 38px); border: 1.5px solid var(--line); border-radius: 22px; background: var(--paper2); }
+  .origin-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px 15px; }
+  .origin-ver { margin: 0; font: 800 clamp(31px, 4vw, 44px)/1 var(--display); letter-spacing: -.03em; }
+  .origin-type { font: 600 15.5px var(--body); color: var(--ink2); }
+  .origin-lede { max-width: 64ch; margin: 15px 0 0; color: var(--ink2); font-size: 15px; line-height: 1.65; }
+  .feature-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px 28px; margin: 20px 0 0; padding: 0; list-style: none; }
+  .feature-list li { position: relative; padding-left: 21px; color: var(--ink2); font-size: 14px; line-height: 1.65; }
+  .feature-list li::before { content: ""; position: absolute; left: 0; top: .55em; width: 9px; height: 9px; border-radius: 3px; background: var(--ink); }
+  .feature-list b { color: var(--ink); }
+
+  .upd-source { margin: 42px 0 6px; padding-top: 18px; border-top: 1.5px solid var(--line); color: var(--ink2); font-size: 13.5px; line-height: 1.7; }
+  .upd-source a { color: var(--ink); font-weight: 600; text-underline-offset: 2.5px; }
+
+  @media (max-width: 860px) {
+    .fix-grid, .feature-list { grid-template-columns: 1fr; }
+    .upgrade-steps { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .upd-hero { padding-top: 40px; }
+    .latest-type { display: block; margin: 6px 0 0; white-space: normal; }
+    .latest-actions { width: 100%; }
+    .latest-actions .btn { width: 100%; justify-content: center; }
+    .fix { padding: 20px 19px; }
+    .upgrade, .origin { padding: 23px 19px; }
+    .upd-jump a { font-size: 12.5px; padding: 8px 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .upd-jump a { transition: none; }
+  }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+<div class="announce"><div class="wrap"><span>v1.0.5 is here — bug-fix release for one-click ZIPs</span><a href="releases/superk-1.0.5.zip">Get the ZIP</a></div></div>
+<nav class="nav" aria-label="Primary">
+  <div class="wrap nav-row">
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.5</span></a>
+    <div class="links" id="navLinks">
+      <a href="index.html#features">Features</a>
+      <a href="story.html">Story</a>
+      <a href="installation.html">Installation Guide</a>
+      <a href="terms.html">Terms</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="feedback.html">Feedback</a>
+      <a href="updates.html" aria-current="page">Updates</a>
+      <a href="coffee.html">Buy a coffee</a>
+      <a class="nav-dl" href="releases/superk-1.0.5.zip">Download</a>
+    </div>
+    <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg></button>
+    <a class="btn btn-ink btn-sm" href="releases/superk-1.0.5.zip">Download Extension</a>
+  </div>
+</nav>
+
+<main class="wrap" id="main">
+  <header class="upd-hero">
+    <p class="upd-kicker">Release notes</p>
+    <h1>What changed in SuperK</h1>
+    <p class="upd-lede">Every release in plain language — what was broken, what we fixed, and what changed for you. Latest release first.</p>
+    <nav class="upd-jump" aria-label="Jump to a version">
+      <a href="#v105">v1.0.5 <span>Latest</span></a>
+      <a href="#v100">v1.0.0 <span>First release</span></a>
+      <a href="https://github.com/kabaliGamer-Dev2/superk/blob/main/UPDATE_LOG.md" target="_blank" rel="noopener">Markdown update log</a>
+    </nav>
+  </header>
+
+  <section class="latest reveal" id="v105" aria-labelledby="latestTitle">
+    <div class="latest-head">
+      <div>
+        <p class="latest-kicker">Current release</p>
+        <h2 id="latestTitle">v1.0.5 <span class="latest-type">Bug-fix release</span></h2>
+        <p class="latest-date"><time datetime="2026-12-19">19 December 2026</time></p>
+      </div>
+      <div class="latest-actions">
+        <a class="btn btn-paper" href="releases/superk-1.0.5.zip">Download v1.0.5 ZIP <span aria-hidden="true">&rarr;</span></a>
+        <a class="latest-link" href="https://github.com/kabaliGamer-Dev2/superk/releases/tag/v1.0.5" target="_blank" rel="noopener">Release on GitHub</a>
+      </div>
+    </div>
+    <p class="latest-lead">Reliable one-click ZIPs, the right classroom every time, a real 150 MB ceiling, and feedback rules that finally agree with the form.</p>
+    <ul class="latest-notes">
+      <li>All v1.0.0 features stay.</li>
+      <li>Extract over your existing folder, then press Reload.</li>
+    </ul>
+  </section>
+
+  <section class="upd-block" id="fixes" aria-labelledby="fixTitle">
+    <p class="upd-section-kicker">Fixed in v1.0.5</p>
+    <h2 class="upd-h2" id="fixTitle">Six fixes, each traced to its cause.</h2>
+    <p class="upd-sub">Nothing hidden behind the release note — here is what was wrong and what the extension does now.</p>
+    <div class="fix-grid stagger">
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">01</span>
+        <h3>One-click ZIPs now use the real ZIP worker</h3>
+        <p>SuperK asked Chrome for a hidden document to build your archive, but the extension had not declared the permission Chrome requires. Chrome quietly skipped it, and every ZIP took a slower, memory-heavy route. The worker now starts, builds the archive, and hands it to the service worker to save.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">02</span>
+        <h3>Your classroom stays in sync</h3>
+        <p>Chrome's local storage is shared across tabs. The popup used to trust a cached file list from the last classroom; it now accepts only the active tab's classroom and swaps in the fresh scan as soon as it lands.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">03</span>
+        <h3>The 150 MB limit is enforced for real</h3>
+        <p>The ceiling used to rely only on each server's HEAD size reply. When that reply went missing, the limit was skipped. SuperK now counts the bytes it actually downloads and switches to individual files past 150 MB.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">04</span>
+        <h3>The feedback form and its database agree</h3>
+        <p>Valid names in non-Latin scripts and phone formats like <code>(987) 654-3210</code> passed the form but were refused by the database rules. Both now share the same validation — and every report's creation time must come from the server.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">05</span>
+        <h3>Ctrl+K (or ⌘K) now opens the search</h3>
+        <p>The hint was real; the shortcut wasn't. Press Ctrl+K — ⌘K on a Mac — and the quick filter takes focus and selects its text. Windows now sees the right key label too.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">06</span>
+        <h3>A Refresh can't mix in stale reports</h3>
+        <p>On the private SuperK Desk console, pressing Refresh while “Load more” was in flight could merge the old page of reports into the fresh list. Late replies are now ignored, so the newest view always wins.</p>
+      </article>
+    </div>
+    <div class="also reveal">
+      <h3>Also in this build</h3>
+      <ul>
+        <li>The site's permission section now lists <code>offscreen</code>, the permission that lets the ZIP worker run.</li>
+        <li>Changed site files got fresh cache keys, so returning visitors pick up the new behaviour.</li>
+        <li>README install steps now match the flat release ZIP, and the page count is correct.</li>
+        <li>The release ZIP and its SHA-256 checksum are updated on the <a href="index.html#safe-install" style="color:var(--ink);font-weight:600">install page</a>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="upgrade reveal" aria-labelledby="upgradeTitle">
+    <p class="upd-section-kicker">Upgrading</p>
+    <h2 class="upd-h2" id="upgradeTitle">Already on v1.0.0? Three steps.</h2>
+    <ol class="upgrade-steps">
+      <li class="upgrade-step">
+        <span class="step-num" aria-hidden="true">1</span>
+        <div><h3>Download and extract</h3><p>Grab <code>superk-1.0.5.zip</code> and extract it over your existing SuperK folder.</p></div>
+      </li>
+      <li class="upgrade-step">
+        <span class="step-num" aria-hidden="true">2</span>
+        <div><h3>Reload the extension</h3><p>Open <code>chrome://extensions</code> and press <b>Reload</b> on the SuperK card.</p></div>
+      </li>
+      <li class="upgrade-step">
+        <span class="step-num" aria-hidden="true">3</span>
+        <div><h3>Check the version</h3><p>The card should say <b>1.0.5</b>. Open a classroom and try <b>Download all</b>.</p></div>
+      </li>
+    </ol>
+    <div class="upgrade-actions">
+      <a class="btn btn-ink" href="installation.html">Full installation guide</a>
+      <a class="btn btn-paper" href="https://github.com/kabaliGamer-Dev2/superk/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Read the changelog</a>
+    </div>
+  </section>
+
+  <section class="origin reveal" id="v100" aria-labelledby="v100Title">
+    <div class="origin-head">
+      <h2 class="origin-ver" id="v100Title">v1.0.0</h2>
+      <span class="origin-type">First public release · October 2026</span>
+    </div>
+    <p class="origin-lede">The first public build of SuperK: a Manifest V3 extension and companion website that give Parul University students their bulk PDF downloads back.</p>
+    <ul class="feature-list">
+      <li><b>One-click subject ZIPs.</b> Every topic — PPTs, assignments, lecture notes, question banks, previous papers, lab manuals — sorted into folders and packaged into one ZIP.</li>
+      <li><b>Automatic subject detection</b> from the open classroom breadcrumb — no subject picking, no configuration.</li>
+      <li><b>Smart filename resolution.</b> Storage slugs and generic titles (“PPT”, “Assignment”) become real unit names, with numbered duplicates.</li>
+      <li><b>Paced download queue.</b> A 350 ms gap between files, a ~150 MB ceiling for single ZIPs, and automatic individual downloads for larger subjects.</li>
+      <li><b>Quick filter</b> across hundreds of classroom documents, plus topic counters, per-file download, Select all, Clear, and Rescan.</li>
+      <li><b>100% client-side</b> processing — no telemetry, no analytics, no accounts, no servers of our own.</li>
+    </ul>
+  </section>
+
+  <p class="upd-source">The plain-text record lives in <a href="https://github.com/kabaliGamer-Dev2/superk/blob/main/UPDATE_LOG.md" target="_blank" rel="noopener">UPDATE_LOG.md</a> on GitHub. You can also read the <a href="https://github.com/kabaliGamer-Dev2/superk/blob/main/CHANGELOG.md" target="_blank" rel="noopener">CHANGELOG</a> or browse <a href="https://github.com/kabaliGamer-Dev2/superk/releases" target="_blank" rel="noopener">all releases</a>.</p>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v1.0.5 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
+    <nav class="foot-links" aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="story.html">Story</a>
+      <a href="installation.html">Installation Guide</a>
+      <a href="updates.html">Update Log</a>
+      <a href="terms.html">Terms &amp; Conditions</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="cookies.html">Cookie Statement</a>
+      <a href="feedback.html">Bug Reports &amp; Feedback</a>
+      <a href="coffee.html">Buy a coffee</a>
+      <a href="https://github.com/kabaliGamer-Dev2/superk" target="_blank" rel="noopener">Source on GitHub</a>
+    </nav>
+    <p class="disclaimer">SuperK is an independent student utility and is not officially affiliated with Parul University or Edorer.</p>
+  </div>
+</footer>
+
+<script>
+  const navLinks = document.getElementById("navLinks");
+  const menuBtn = document.getElementById("menuBtn");
+  menuBtn.onclick = (e) => {
+    e.stopPropagation();
+    const open = navLinks.classList.toggle("open");
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+  };
+  navLinks.querySelectorAll("a").forEach((a) => {
+    a.onclick = () => {
+      navLinks.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    };
+  });
+  document.addEventListener("click", (e) => {
+    if (!navLinks.contains(e.target) && e.target !== menuBtn) {
+      navLinks.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      navLinks.classList.remove("open");
+      menuBtn.setAttribute("aria-expanded", "false");
+    }
+  });
+</script>
+</body>
+</html>

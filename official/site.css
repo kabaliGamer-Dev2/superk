@@ -37,10 +37,11 @@ body {
 .brand b { font: 800 19px var(--display); letter-spacing: -.02em; }
 .brand .ver { font: 600 10px var(--mono); letter-spacing: .1em; background: var(--ink); color: var(--acc-ink); border-radius: 99px; padding: 3px 9px; }
 .links { display: flex; gap: 4px; }
-.links a { text-decoration: none; color: var(--ink2); font: 600 13.5px var(--body); padding: 8px 12px; border-radius: 10px; }
+.links a { text-decoration: none; color: var(--ink2); font: 600 13.5px var(--body); padding: 8px 9px; border-radius: 10px; white-space: nowrap; }
 .links a:hover { background: var(--paper2); color: var(--ink); }
 .nav-dl { display: none; }
 .menu-btn { display: none; }
+.nav-row > .btn { white-space: nowrap; }
 
 /* buttons */
 .btn {
@@ -81,7 +82,7 @@ body {
 .stagger > .reveal:nth-child(6) { --rd: 300ms; }
 .stagger > .reveal:nth-child(n+7) { --rd: 360ms; }
 
-@media (max-width: 860px) {
+@media (max-width: 1180px) {
   .links { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--paper); border-bottom: 1.5px solid var(--ink); flex-direction: column; padding: 10px 18px 16px; }
   .links.open { display: flex; }
   .menu-btn { display: inline-grid; place-items: center; width: 44px; height: 44px; margin-left: auto; background: var(--card); color: var(--ink); border: 1.5px solid var(--ink); border-radius: 10px; padding: 0; cursor: pointer; }

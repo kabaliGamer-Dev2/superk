@@ -24,9 +24,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="tokens.css" />
-<link rel="stylesheet" href="site.css?v=14" />
+<link rel="stylesheet" href="site.css?v=16" />
 <script>(function () { var d = document.documentElement; if (!("IntersectionObserver" in window)) return; d.classList.add("js"); setTimeout(function () { if (!d.hasAttribute("data-reveal-ready")) d.classList.remove("js"); }, 2500); })();</script>
-<script src="site.js?v=5" defer></script>
+<script src="site.js?v=6" defer></script>
 <style>
   /* --- INDEX backdrop: Warm Paper dot-grid + top glow (behind everything) --- */
   body {
@@ -405,7 +405,7 @@
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
-<div class="announce"><div class="wrap"><span>v1.0.5 is here — bug-fix release for one-click ZIPs</span><a href="releases/superk-1.0.5.zip">Get the ZIP</a></div></div>
+<div class="announce"><div class="wrap"><span>v1.0.5 is here — bug-fix release for one-click ZIPs</span><a href="updates.html">See what's new</a></div></div>
 <nav class="nav" aria-label="Primary">
   <div class="wrap nav-row">
     <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v1.0.5</span></a>
@@ -416,6 +416,7 @@
       <a href="terms.html">Terms</a>
       <a href="privacy.html">Privacy</a>
       <a href="feedback.html">Feedback</a>
+      <a href="updates.html">Updates</a>
       <a href="coffee.html">Buy a coffee</a>
       <a class="nav-dl" href="releases/superk-1.0.5.zip">Download</a>
     </div>
@@ -569,7 +570,7 @@
     </div>
   </section>
 
-  <section class="block" aria-label="Safe install">
+  <section class="block" id="safe-install" aria-label="Safe install">
     <p class="eyebrow rule reveal">Safety &amp; requirements</p>
     <h2 class="reveal">Install it safely. Update it easily.</h2>
     <p class="sub reveal">Verify the ZIP, check your setup, and know how to update or remove SuperK — before the 30-second install below.</p>
@@ -604,7 +605,7 @@
         <ul>
           <li><b>Update:</b> download the new ZIP, extract it over your existing folder, then click <b>Reload</b> on <code>chrome://extensions</code>.</li>
           <li><b>Remove:</b> right-click the SuperK icon, or open <code>chrome://extensions</code>, and choose <b>Remove from Chrome</b>.</li>
-          <li><b>Version history:</b> v1.0.5 — bug-fix release (Dec 2026); v1.0.0 — first public release (Oct 2026). See the <a href="https://github.com/kabaliGamer-Dev2/superk/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>, the <a href="https://github.com/kabaliGamer-Dev2/superk/blob/main/UPDATE_LOG.md" target="_blank" rel="noopener">update log</a> or <a href="https://github.com/kabaliGamer-Dev2/superk/commits/main" target="_blank" rel="noopener">full history on GitHub</a>.</li>
+          <li><b>Version history:</b> v1.0.5 — bug-fix release (Dec 2026); v1.0.0 — first public release (Oct 2026). See the <a href="https://github.com/kabaliGamer-Dev2/superk/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>, the <a href="updates.html">update log</a> or <a href="https://github.com/kabaliGamer-Dev2/superk/commits/main" target="_blank" rel="noopener">full history on GitHub</a>.</li>
           <li><b>Startup note:</b> after a restart Chrome may show a <b>"Disable developer mode extensions"</b> bubble — close it with the X. Clicking <b>Disable</b> would switch SuperK off.</li>
         </ul>
       </article>
@@ -753,6 +754,7 @@
       <a href="index.html">Home</a>
       <a href="story.html">Story</a>
       <a href="installation.html">Installation Guide</a>
+      <a href="updates.html">Update Log</a>
       <a href="terms.html">Terms &amp; Conditions</a>
       <a href="privacy.html">Privacy Policy</a>
       <a href="cookies.html">Cookie Statement</a>
