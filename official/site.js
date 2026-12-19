@@ -34,8 +34,8 @@
   docEl.setAttribute("data-reveal-ready", "");
 
   /* ---------- 2. download gate ---------- */
-  var ZIP_HREF = "releases/superk-2.0.1.zip";
-  var ZIP_NAME = "superk-2.0.1.zip";
+  var ZIP_HREF = "releases/superk-2.0.2.zip";
+  var ZIP_NAME = "superk-2.0.2.zip";
   var IG_URL = "https://www.instagram.com/kabali.gamer/";
   var K_TERMS = "superk.gate.terms.v2";
   var K_IG = "superk.gate.instagram.v1";

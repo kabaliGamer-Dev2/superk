@@ -7,9 +7,36 @@ For the file-level record, see [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Released | Type | Highlights |
 |---|---|---|---|
+| [2.0.2](#v202--dock--list-layout-fix) | 19 December 2026 | Layout bug-fix | Small bottom-right dock button; scrollable full-height file groups; restored popup topic headers and proper chevron icons |
 | [2.0.1](#v201--all-file-detection--faster-zips) | 19 December 2026 | Feature release | PDF, PPTX, DOCX, XLSX and MP4 detection; encrypted API decoding; classroom dock; faster ZIP pipeline; history, options and cancel/retry |
 | [1.0.5](#v105--bug-fix-release) | 19 December 2026 | Bug-fix release | Reliable one-click ZIPs, correct classroom lists, a real 150 MB ceiling, feedback form and database agreement |
 | [1.0.0](#v100--first-public-release) | October 2026 | First public release | One-click subject ZIPs, automatic subject detection, smart filenames, instant quick filter |
+
+---
+
+## v2.0.2 — Dock + list layout fix
+
+**Released:** 19 December 2026
+
+**Download:** [superk-2.0.2.zip](official/releases/superk-2.0.2.zip)
+**GitHub release:** [SuperK v2.0.2](https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.2)
+
+A layout-only repair for the classroom dock and popup subject list. File detection, the ZIP pipeline and download behavior from v2.0.1 are unchanged.
+
+### Fixed
+
+- **The expanded classroom list was crushing its topic groups.** `.list` was a flex column with a fixed max-height, but `.group` children still had the default `flex-shrink: 1`. With many topics the browser shrank each group below its content, `overflow:hidden` clipped the rows, and the list had no extra height to scroll. Groups are now `flex: none`; the list keeps its own height and scrolls. At the reported 742 × 618 viewport, five groups measured 45/66/66/66/44 px before (content 88/135/135/135/88 px) and 88/135/135/135/88 px after; the list now reports 617 px of scrollable content in a 321 px area.
+- **The collapsed dock was a 710 px wide bar at the bottom of every classroom.** It is now a 48 × 48 px round SuperK button anchored bottom-right (16 px margin, plus the existing safe-area lift) with the file count on a small badge. Its accessible name and described-by text include the count. The expanded panel is capped at 600 px wide and opens above the button.
+- **Popup topic headers were missing their title and count.** The code created the heading node but never appended it to the group header. `1. Lesson Plan / 1 file` (and every other topic) now appears again. Dock topic headers still show `topic · N files`.
+- **Text arrows were replaced with proper inline SVG chevrons.** The popup group heading is now a real button with `aria-expanded`; both popup and dock groups can be collapsed and re-expanded by mouse or keyboard. The underlying hidden-attribute style is restored for popup rows (`[hidden]{display:none!important}`).
+- **List typography is normal again.** Group titles use the body font instead of the display face; tiny 10 px uppercase micro-labels in the popup (eyebrow, author, count caption) are now 11–11.5 px sentence-case text. Dock search/toolbar labels say Select all and Clear, and download/close icons are drawn rather than font glyphs.
+- **Dock polish.** Sticky topic headers, a visible thin scrollbar, real focus styles, full-height row controls, and unchanged download, history, search and per-topic ZIP actions.
+
+### Verification
+
+- New `tests/e2e/layout.spec.js` checks: 48 × 48 px bottom-right FAB geometry; every topic group equal to its header + rows; a scrollable list that reaches the final item; disclosure toggles with `aria-expanded`; popup topic/count/chevron presence; and no horizontal overflow at 390 px.
+- `npm test` passes lint, 42 unit tests, both simulations and all 12 Chromium E2E tests (including the four new layout tests).
+- The v2.0.1 live detection evidence is unchanged: 475/475 downloadable files across 23 subjects, 0 missed URLs.
 
 ---
 

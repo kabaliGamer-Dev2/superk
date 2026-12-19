@@ -3,6 +3,28 @@
 All notable changes to **SuperK** are documented in this file.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.2] — 19 December 2026
+
+Layout bug-fix release for the classroom dock and popup subject list. Detection
+and download behavior from v2.0.1 are unchanged.
+
+### Fixed
+- **Expanded dock list compressed and clipped.** The scrollable `.list` flex column had a max-height, but its `.group` children kept the default `flex-shrink: 1`, so they collapsed below their header + rows height and `overflow:hidden` hid file names and controls; no scroll remained. Groups are now `flex: none`, keeping their full height while the list scrolls.
+- **Collapsed dock was a long bottom bar.** Replaced the 710 × 56 px bar with a 48 × 48 px round bottom-right floating button (K mark, file-count badge, safe-area/lift aware). The expanded panel is now max 600 px wide, anchored right and opens above the button.
+- **Popup group headers lost their topic name and count.** The heading node was built but never appended in `render()`; restored `topic` + `N files` and added a regression assertion for it.
+- **Text chevrons replaced with inline SVG arrow icons.** Popup group headers now use a button with `aria-expanded`; dock groups collapse/reopen too. Popup hidden rows now actually hide (`[hidden]{display:none!important}`), with arrow rotation.
+- **Normal list typography.** Group titles use the body font rather than the display face; the 10 px uppercase popup micro-labels became 11–11.5 px sentence-case text. Dock toolbar actions now read Select all / Clear with proper icons; the download/close/collapse glyphs are inline SVGs.
+- **Dock list polish.** Sticky group headers, visible thin scrollbar, focus styles and row buttons with accessible names.
+
+### Added
+- `tests/e2e/layout.spec.js` (4 Chromium layout checks): compact FAB geometry; each group equals header + rows height; scrollable list reaches the last item; disclosure toggles expose `aria-expanded`; popup topic/count/SVG presence; 390 px no-overflow fit.
+- `document/update/SUPERK_v2.0.2_UI_FIX.md` with root-cause measurements from the reported 742 × 618 screenshot viewport.
+
+### Verification
+- `npm test`: lint + 42 unit tests + offscreen/router simulations + 12 Chromium E2E tests pass.
+- At 742 × 618: collapsed FAB 48 × 48 px at right 16 px; expanded dock 600 px wide; list clientHeight 321 / scrollHeight 617; groups 88/135/135/135/88 px with matching content heights.
+- No change to the 2.0.1 live audit results: 475/475 downloadable files, 0 missed URLs.
+
 ## [2.0.1] — 19 December 2026
 
 Feature release. See [UPDATE_LOG.md](UPDATE_LOG.md) for the plain-language notes

@@ -1,4 +1,4 @@
-/* popup.js — SuperK v2.0.1: stale-while-revalidate list, per-topic ZIPs,
+/* popup.js — SuperK v2.0.2: stale-while-revalidate list, per-topic ZIPs,
    local history marks, real job progress, cancel, retry failed, diagnostics. */
 const core = globalThis.SuperKCore;
 const schema = globalThis.SuperKSchema;
@@ -28,6 +28,26 @@ function mk(tag, cls, text) {
   if (cls) el.className = cls;
   if (text !== undefined) el.textContent = text;
   return el;
+}
+
+function svgIcon(kind) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "1.7");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  svg.setAttribute("class", "ic");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", kind === "download" ? "M8 2.5v7.2m0 0 3-3m-3 3-3-3M3 13.2h10" : "M4 6l4 4 4-4");
+  svg.appendChild(path);
+  return svg;
 }
 
 function subjects() {
@@ -100,6 +120,12 @@ function render(filter = "") {
     const sEl = mk("span", "s", topic);
     sEl.title = topic;
     tt.append(sEl, mk("span", "p", `${arr.length} file${arr.length > 1 ? "s" : ""}`));
+    const gtoggle = mk("button", "gtoggle");
+    gtoggle.type = "button";
+    gtoggle.setAttribute("aria-expanded", "true");
+    const arrow = mk("span", "chev");
+    arrow.appendChild(svgIcon("chevron"));
+    gtoggle.append(arrow, tt);
     const tz = mk("button", "topic-zip", "Topic ZIP");
     tz.type = "button";
     tz.title = "Download this topic as a ZIP";
@@ -109,7 +135,7 @@ function render(filter = "") {
       const topicItems = activeItems().filter((i) => (i.topic || "Files") === topic);
       if (topicItems.length) void startZip(topicItems, `${ACTIVE}_${topic}`, "popup");
     });
-    gh.append(tz, mk("span", "chev", "▾"));
+    gh.append(gtoggle, tz);
 
     const box = mk("div", "items");
     for (const it of arr) {
@@ -135,7 +161,8 @@ function render(filter = "") {
         h.title = "Already in your local download history";
         meta.append(h);
       }
-      const dl = mk("button", "dl", "Download");
+      const dl = mk("button", "dl");
+      dl.append(svgIcon("download"), mk("span", "", "Download"));
       dl.type = "button";
       dl.addEventListener("click", (e) => {
         e.preventDefault();
@@ -146,7 +173,11 @@ function render(filter = "") {
       row.append(cb, meta, dl);
       box.appendChild(row);
     }
-    gh.onclick = () => { box.style.display = box.style.display === "none" ? "" : "none"; };
+    gtoggle.onclick = () => {
+      const open = box.hidden;
+      box.hidden = !open;
+      gtoggle.setAttribute("aria-expanded", String(open));
+    };
     gd.append(gh, box);
     frag.appendChild(gd);
   }

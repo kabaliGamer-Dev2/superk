@@ -1,4 +1,4 @@
-/* dock.js — SuperK v2.0.1 floating classroom download dock.
+/* dock.js — SuperK v2.0.2 floating classroom download dock.
    Isolated world content script: Shadow DOM, bundled styles, no external CSS
    or fonts, never edits LMS DOM, and ignores synthetic events. */
 (function () {
@@ -43,31 +43,46 @@
     filter: "",
     selection: new Set(),
     selectionInitialized: false,
+    collapsed: new Set(),
     activeSubject: null,
     lastSubjectKey: ""
   };
 
   const STYLE = `
-    :host{all:initial;position:fixed;left:16px;right:16px;
+    :host{all:initial;position:fixed;right:max(16px,env(safe-area-inset-right,0px));
       bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + var(--sk-lift,0px));
-      margin-inline:auto;max-width:720px;z-index:2147483000;
+      z-index:2147483000;
       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
       font-size:14px;line-height:1.45;color:#2A2529;color-scheme:light;text-align:left;
       pointer-events:none}
     *,*::before,*::after{box-sizing:border-box}
     button,input{font:inherit}
     button{cursor:pointer}
-    .dock{pointer-events:auto;background:#FBF9F3;border:1.5px solid #2A2529;
-      border-radius:24px;box-shadow:0 12px 32px rgba(42,37,41,.18);overflow:hidden;
+    .dock{pointer-events:auto;width:min(600px,calc(100vw - 24px));max-height:min(640px,calc(100vh - 32px));
+      display:flex;flex-direction:column;background:#FBF9F3;border:1.5px solid #2A2529;
+      border-radius:22px;box-shadow:0 12px 32px rgba(42,37,41,.18);overflow:hidden;
       animation:sk-rise .18s ease-out}
     @keyframes sk-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .fab-wrap{pointer-events:auto}
+    .fab{position:relative;display:grid;place-items:center;width:48px;height:48px;padding:0;
+      border:1.5px solid #2A2529;border-radius:50%;background:#2A2529;color:#F3F0E7;
+      box-shadow:0 10px 26px rgba(42,37,41,.24);font-weight:800;font-size:20px;line-height:1;
+      transition:transform .16s ease-out,box-shadow .16s ease-out}
+    .fab:hover{transform:translateY(-1px);box-shadow:0 13px 28px rgba(42,37,41,.28)}
+    .fab:active{transform:translateY(0)}
+    .fab-mark{display:block;line-height:1}
+    .fab-count{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;padding:0 5px;
+      display:grid;place-items:center;border:1.5px solid #2A2529;border-radius:99px;
+      background:#FBF9F3;color:#2A2529;font-weight:700;font-size:12px;line-height:1;font-variant-numeric:tabular-nums}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+      clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .bar{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 10px 8px 16px}
     .brand{font-weight:800;font-size:16px;letter-spacing:-.01em;white-space:nowrap;display:flex;align-items:center;gap:6px}
     .brand .gem{color:#2A2529;font-size:15px}
     .subject{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .count{flex:none;font-size:12.5px;font-weight:600;color:#544D52;white-space:nowrap}
-    .pad{padding:10px 16px 14px}
-    .title-row{display:flex;align-items:center;gap:10px;padding:12px 16px 4px}
+    .pad{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:10px 16px 14px}
+    .title-row{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:12px 16px 4px}
     .title-row .subject{font-size:19px;font-weight:700;letter-spacing:-.01em}
     .pill{flex:none;border:1.5px solid #2A2529;border-radius:99px;padding:7px 12px;background:#F3F0E7;
       color:#2A2529;font-weight:600;font-size:13px;white-space:nowrap}
@@ -75,36 +90,52 @@
     .pill:disabled{opacity:.45;cursor:not-allowed}
     .pill:hover:not(:disabled){background:#fff}
     .pill.ink:hover:not(:disabled){background:#2A2529;filter:brightness(1.12)}
+    .pill-icon{width:32px;height:32px;padding:0;display:grid;place-items:center}
+    .pill .ic{display:block;width:15px;height:15px}
     .icon-btn{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid #2A2529;
       background:#F3F0E7;color:#2A2529;font-size:18px;line-height:1;display:grid;place-items:center;padding:0}
     .icon-btn:hover{background:#fff}
+    .icon-btn .ic{display:block;width:16px;height:16px}
     .bar .subject{display:flex;flex-direction:column;gap:1px}
     .bar .subject small{font-weight:400;font-size:12.5px;color:#544D52}
     .status-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:32px}
     .status-line .grow{flex:1;min-width:160px}
     .progress{height:8px;background:#E9E3D1;border:1px solid #2A2529;border-radius:99px;overflow:hidden;margin:10px 0 4px}
     .progress > span{display:block;height:100%;background:#2A2529;border-radius:99px}
+    .pad > .toolbar,.pad > .foot,.pad > .fine,.pad > .empty,.pad > .note{flex:none}
     .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
     .search{flex:1 1 200px;min-width:150px;display:flex;align-items:center;gap:7px;
       border:1.5px solid #2A2529;border-radius:99px;background:#fff;padding:7px 12px}
     .search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#2A2529;font-size:13.5px}
     .search input::placeholder{color:#877D82}
-    .list{max-height:52vh;overflow:auto;margin:12px -4px 0;padding:0 4px 2px;display:flex;flex-direction:column;gap:8px}
+    .list{flex:1 1 auto;min-height:120px;max-height:52vh;overflow:auto;margin:12px -4px 0;padding:0 4px 2px;display:flex;flex-direction:column;gap:8px;
+      scrollbar-width:thin;scrollbar-color:#2A2529 transparent}
+    .list::-webkit-scrollbar{width:8px}
+    .list::-webkit-scrollbar-thumb{background:#2A2529;border-radius:99px;border:2px solid #FBF9F3}
+    .list > .group{flex:none}
     .group{border:1.5px solid #2A2529;border-radius:14px;background:#F3F0E7;overflow:hidden}
-    .ghead{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#E9E3D1;border-bottom:1.5px solid #2A2529}
-    .ghead .gt{flex:1;min-width:0;font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .ghead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:7px;padding:6px 8px;background:#E9E3D1;border-bottom:1.5px solid #2A2529}
+    .gtoggle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:transparent;
+      color:#2A2529;padding:2px 3px;text-align:left;font:inherit;cursor:pointer}
+    .gtoggle .chev{flex:none;width:18px;height:18px;display:grid;place-items:center;color:#544D52;
+      transition:transform .16s ease-out}
+    .gtoggle .chev .ic{display:block;width:16px;height:16px}
+    .gtoggle[aria-expanded="false"] .chev{transform:rotate(-90deg)}
+    .ghead .gt{flex:1;min-width:0;font-weight:600;font-size:13.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .ghead .topic-zip{flex:none;border:1.5px solid #2A2529;border-radius:99px;background:#FBF9F3;
       color:#2A2529;font-weight:600;font-size:12px;padding:4px 9px;white-space:nowrap}
     .ghead .topic-zip:hover{background:#fff}
     .rows{display:flex;flex-direction:column}
-    .row{display:flex;align-items:center;gap:9px;padding:7px 10px;border-top:1px solid #D9D1BC}
+    .rows[hidden]{display:none}
+    .row{display:flex;align-items:center;gap:9px;min-height:36px;padding:8px 10px;border-top:1px solid #D9D1BC}
     .row:first-child{border-top:0}
     .row input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:#2A2529;margin:0;cursor:pointer}
     .row .rt{flex:1;min-width:0;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .row .rt .downloaded{display:inline-block;margin-left:6px;border-radius:99px;background:#FBF9F3;
       border:1px solid #D9D1BC;color:#544D52;font-weight:500;font-size:11.5px;padding:1px 6px}
     .row .row-dl{flex:none;border:1.5px solid #2A2529;border-radius:10px;background:#FBF9F3;color:#2A2529;
-      width:32px;height:30px;padding:0;font-weight:700;font-size:15px}
+      width:32px;height:30px;padding:0;display:grid;place-items:center;font-weight:700;font-size:15px}
+    .row .row-dl .ic{display:block;width:15px;height:15px}
     .row .row-dl:hover{background:#fff}
     .foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #D9D1BC}
     .foot .sel{flex:1;min-width:120px;font-size:12.5px;color:#544D52}
@@ -119,7 +150,8 @@
     @media (prefers-reduced-motion:reduce){.dock{animation:none}.scanning .signal{animation:none}}
     @media (forced-colors:active){.dock,.group,.ghead,.pill,.icon-btn,.row .row-dl{border-color:ButtonText;forced-color-adjust:auto}}
     @media print{:host{display:none!important}}
-    @media (max-width:520px){:host{left:8px;right:8px}.bar{padding-left:12px}.pad{padding:10px 12px 12px}.fine{font-size:11.5px}}
+    @media (max-width:520px){:host{right:10px}.dock{width:calc(100vw - 20px);max-height:calc(100vh - 24px)}
+      .title-row{padding:10px 12px 2px}.pad{padding:10px 12px 12px}.fine{font-size:11.5px}}
   `;
 
   function el(tag, cls, text) {
@@ -127,6 +159,30 @@
     if (cls) e.className = cls;
     if (text !== undefined) e.textContent = text;
     return e;
+  }
+
+  function svgIcon(kind) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 16 16");
+    svg.setAttribute("width", "16");
+    svg.setAttribute("height", "16");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "1.7");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.setAttribute("class", "ic");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", {
+      chevron: "M4 6l4 4 4-4",
+      close: "M4 4l8 8M12 4l-8 8",
+      download: "M8 2.5v7.2m0 0 3-3m-3 3-3-3M3 13.2h10"
+    }[kind] || "M4 6l4 4 4-4");
+    svg.appendChild(path);
+    return svg;
   }
 
   function getRoomId() {
@@ -359,22 +415,41 @@
   }
 
   function renderCollapsed() {
-    const bar = addHead(null, true);
-    const toggle = click(el("button", "icon-btn", "⌃"), toggleExpanded);
+    const wrap = el("div", "fab-wrap");
+    const toggle = click(el("button", "fab"), toggleExpanded);
+    toggle.type = "button";
     toggle.setAttribute("aria-label", "Expand SuperK download dock");
     toggle.setAttribute("aria-expanded", "false");
-    bar.append(toggle);
-    const dock = el("div", "dock"); dock.append(bar);
-    return dock;
+    toggle.setAttribute("aria-describedby", "superk-fab-status");
+    const count = subjectItems().length;
+    toggle.title = count ? `SuperK — ${count} file${count === 1 ? "" : "s"}` : "Open SuperK";
+    const mark = el("span", "fab-mark", "K");
+    mark.setAttribute("aria-hidden", "true");
+    toggle.append(mark);
+    if (count > 0) {
+      const badge = el("span", "fab-count", String(count));
+      badge.setAttribute("aria-hidden", "true");
+      toggle.append(badge);
+    }
+    const status = el("span", "sr-only",
+      count ? `${count} file${count === 1 ? "" : "s"} available. Expand SuperK download dock.` : "Expand SuperK download dock.");
+    status.id = "superk-fab-status";
+    toggle.append(status);
+    wrap.append(toggle);
+    return wrap;
   }
 
   function renderExpanded(panel) {
     if (!panel) panel = el("div", "dock");
     const head = addHead(null, false);
-    const collapse = click(el("button", "icon-btn", "⌄"), toggleExpanded);
+    const collapse = click(el("button", "icon-btn"), toggleExpanded);
+    collapse.type = "button";
+    collapse.append(svgIcon("chevron"));
     collapse.setAttribute("aria-label", "Collapse SuperK download dock");
     collapse.setAttribute("aria-expanded", "true");
-    const close = click(el("button", "icon-btn", "×"), dismiss);
+    const close = click(el("button", "icon-btn"), dismiss);
+    close.type = "button";
+    close.append(svgIcon("close"));
     close.setAttribute("aria-label", "Hide SuperK dock for this browser session");
     head.append(collapse, close);
     panel.append(head);
@@ -394,11 +469,18 @@
     toolbar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
 
     const items = visibleItems();
-    toolbar.append(click(el("button", "pill", "All"), function () {
+    const selectAll = click(el("button", "pill", "Select all"), function () {
       for (const it of items) state.selection.add(it.url);
       render();
-    }));
-    toolbar.append(click(el("button", "pill", "✕"), function () { state.selection.clear(); render(); }));
+    });
+    selectAll.setAttribute("aria-label", "Select all visible files");
+    toolbar.append(selectAll);
+    const clearSel = click(el("button", "pill pill-icon"), function () { state.selection.clear(); render(); });
+    clearSel.type = "button";
+    clearSel.append(svgIcon("close"));
+    clearSel.setAttribute("aria-label", "Clear selection");
+    clearSel.title = "Clear selection";
+    toolbar.append(clearSel);
     body.append(toolbar);
 
     if (!state.items.length) {
@@ -416,14 +498,27 @@
       for (const [topic, arr] of groups) {
         const group = el("div", "group");
         const gh = el("div", "ghead");
+        const folded = state.collapsed.has(topic);
+        const gtoggle = click(el("button", "gtoggle"), function () {
+          if (state.collapsed.has(topic)) state.collapsed.delete(topic);
+          else state.collapsed.add(topic);
+          scheduleRender();
+        });
+        gtoggle.type = "button";
+        gtoggle.setAttribute("aria-expanded", String(!folded));
+        const chev = el("span", "chev");
+        chev.setAttribute("aria-hidden", "true");
+        chev.append(svgIcon("chevron"));
         const gt = el("span", "gt", `${topic} · ${arr.length} file${arr.length > 1 ? "s" : ""}`);
         gt.title = topic;
+        gtoggle.append(chev, gt);
         const tz = click(el("button", "topic-zip", "Topic ZIP"), function () {
           const listItems = subjectItems().filter(function (it) { return (it.topic || "Files") === topic; });
           void startZip(listItems, `${currentSubject() || "Subject"}_${topic}`);
         });
-        gh.append(gt, tz);
+        gh.append(gtoggle, tz);
         const rows = el("div", "rows");
+        rows.hidden = folded;
         for (const it of arr) {
           const row = el("div", "row");
           const cb = makeCheckbox(state.selection.has(it.url), function (ev) {
@@ -434,7 +529,8 @@
           const rt = el("span", "rt", it.display || it.title || "Document");
           rt.title = it.display || it.title || "Document";
           try { if (schema.hasHistory(state.history, it.url)) rt.append(el("span", "downloaded", "downloaded")); } catch (e) { /* ignore */ }
-          const dl = click(el("button", "row-dl", "↓"), function () { void startMany([it]); });
+          const dl = click(el("button", "row-dl"), function () { void startMany([it]); });
+          dl.append(svgIcon("download"));
       dl.setAttribute("aria-label", "Download " + (it.display || it.title || "file"));
           dl.title = "Download this file";
           row.append(cb, rt, dl);
@@ -570,6 +666,7 @@
       if (state.lastSubjectKey !== activeKey) {
         state.selectionInitialized = false;
         state.lastSubjectKey = activeKey;
+        state.collapsed.clear();
       }
       if (!state.selectionInitialized) {
         state.selection = new Set(subjectItems().map(function (it) { return it.url; }));

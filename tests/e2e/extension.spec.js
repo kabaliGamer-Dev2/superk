@@ -11,7 +11,7 @@ const beforeAll = test.beforeAll;
 const afterAll = test.afterAll;
 const beforeEach = test.beforeEach;
 
-describe("SuperK v2.0.1 unpacked extension", () => {
+describe("SuperK v2.0.2 unpacked extension", () => {
   /** @type {Awaited<ReturnType<typeof launchExtension>>} */
   let h;
   let classroom;
@@ -40,7 +40,7 @@ describe("SuperK v2.0.1 unpacked extension", () => {
     });
     if (!classroom || classroom.isClosed()) classroom = await h.context.newPage();
     await classroom.goto(CLASSROOM_URL, { waitUntil: "load" });
-    await expect(classroom.locator("superk-dock").locator("button", { hasText: "Download all" }).first()).toBeVisible({ timeout: 25000 });
+    await expect(classroom.locator("superk-dock").locator(".fab-count")).toHaveText("8", { timeout: 25000 });
   });
 
   async function jobState() {
@@ -121,7 +121,7 @@ describe("SuperK v2.0.1 unpacked extension", () => {
   test("options: defaults load, settings persist, history/cache clear and reset work", async () => {
     const opt = await h.context.newPage();
     await opt.goto(extensionUrl(h.extensionId, "options.html"), { waitUntil: "load" });
-    await expect(opt.locator("#optionsVersion")).toHaveText("v2.0.1");
+    await expect(opt.locator("#optionsVersion")).toHaveText("v2.0.2");
     await expect(opt.locator("#dockEnabled")).toBeChecked();
     await expect(opt.locator("#concurrency")).toHaveValue("6");
     await expect(opt.locator("#dispatchGapMs")).toHaveValue("0");

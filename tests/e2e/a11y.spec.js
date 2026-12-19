@@ -5,7 +5,7 @@ const { expect } = test;
 const { AxeBuilder } = require("@axe-core/playwright");
 const { launchExtension, extensionUrl, CLASSROOM_URL } = require("./helpers.js");
 
-test.describe("SuperK v2.0.1 accessibility", () => {
+test.describe("SuperK v2.0.2 accessibility", () => {
   let h;
   let classroom;
 
@@ -20,7 +20,7 @@ test.describe("SuperK v2.0.1 accessibility", () => {
     });
     classroom = await h.context.newPage();
     await classroom.goto(CLASSROOM_URL, { waitUntil: "load" });
-    await expect(classroom.locator("superk-dock").locator("button", { hasText: "Download all" }).first()).toBeVisible({ timeout: 25000 });
+    await expect(classroom.locator("superk-dock").locator(".fab-count")).toHaveText("8", { timeout: 25000 });
   });
   test.afterEach(async () => { if (classroom && !classroom.isClosed()) await classroom.close(); });
 
