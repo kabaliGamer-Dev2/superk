@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SuperK Updates — What Changed in v2.0.2 | SuperK by Kabali Gamer</title>
-<meta name="description" content="The SuperK update log: every release in plain language. See what v2.0.2 fixes — the compact classroom dock, readable scrolling lists, complete topic headers and proper chevron icons — plus earlier releases." />
+<title>SuperK Updates — What Changed in v2.0.3 | SuperK by Kabali Gamer</title>
+<meta name="description" content="The SuperK update log: every release in plain language. See what v2.0.3 fixes — the dock Close and bottom-position rules, button behavior and a deeper paper shadow — plus earlier releases." />
 <link rel="canonical" href="https://superk-official.web.app/updates.html" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SuperK" />
-<meta property="og:title" content="SuperK Updates — What Changed in v2.0.2" />
-<meta property="og:description" content="Every SuperK release in plain language: what v2.0.2 fixes — the compact classroom dock, readable scrolling lists, complete topic headers and proper chevron icons — plus earlier releases." />
+<meta property="og:title" content="SuperK Updates — What Changed in v2.0.3" />
+<meta property="og:description" content="Every SuperK release in plain language: what v2.0.3 fixes — the dock Close and bottom-position rules, button behavior and a deeper paper shadow — plus earlier releases." />
 <meta property="og:url" content="https://superk-official.web.app/updates.html" />
 <meta property="og:image" content="https://superk-official.web.app/assets/og-card.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="SuperK Updates — What Changed in v2.0.2" />
-<meta name="twitter:description" content="Every SuperK release in plain language: what v2.0.2 fixes — the compact classroom dock, readable scrolling lists, complete topic headers and proper chevron icons — plus earlier releases." />
+<meta name="twitter:title" content="SuperK Updates — What Changed in v2.0.3" />
+<meta name="twitter:description" content="Every SuperK release in plain language: what v2.0.3 fixes — the dock Close and bottom-position rules, button behavior and a deeper paper shadow — plus earlier releases." />
 <meta name="twitter:image" content="https://superk-official.web.app/assets/og-card.png" />
 <link rel="icon" href="assets/favicon.ico?v=2" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -108,10 +108,10 @@
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
-<div class="announce"><div class="wrap"><span>v2.0.2 is here — cleaner dock, clearer lists</span><a href="releases/superk-2.0.2.zip">Get the ZIP</a></div></div>
+<div class="announce"><div class="wrap"><span>v2.0.3 is here — dock and button fixes</span><a href="releases/superk-2.0.3.zip">Get the ZIP</a></div></div>
 <nav class="nav" aria-label="Primary">
   <div class="wrap nav-row">
-    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v2.0.2</span></a>
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v2.0.3</span></a>
     <div class="links" id="navLinks">
       <a href="index.html#features">Features</a>
       <a href="story.html">Story</a>
@@ -121,10 +121,10 @@
       <a href="feedback.html">Feedback</a>
       <a href="updates.html" aria-current="page">Updates</a>
       <a href="coffee.html">Buy a coffee</a>
-      <a class="nav-dl" href="releases/superk-2.0.2.zip">Download</a>
+      <a class="nav-dl" href="releases/superk-2.0.3.zip">Download</a>
     </div>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg></button>
-    <a class="btn btn-ink btn-sm" href="releases/superk-2.0.2.zip">Download Extension</a>
+    <a class="btn btn-ink btn-sm" href="releases/superk-2.0.3.zip">Download Extension</a>
   </div>
 </nav>
 
@@ -134,7 +134,8 @@
     <h1>What changed in SuperK</h1>
     <p class="upd-lede">Every release in plain language — what was broken, what we fixed, and what changed for you. Latest release first.</p>
     <nav class="upd-jump" aria-label="Jump to a version">
-      <a href="#v202">v2.0.2 <span>Latest</span></a>
+      <a href="#v203">v2.0.3 <span>Latest</span></a>
+      <a href="#v202-details">v2.0.2 <span>Layout fix</span></a>
       <a href="#v201-details">v2.0.1 <span>All-file release</span></a>
       <a href="#v105">v1.0.5 <span>Bug-fix release</span></a>
       <a href="#v100">v1.0.0 <span>First release</span></a>
@@ -142,24 +143,59 @@
     </nav>
   </header>
 
-  <section class="latest reveal" id="v202" aria-labelledby="latestTitle">
+  <section class="latest reveal" id="v203" aria-labelledby="latestTitle">
     <div class="latest-head">
       <div>
         <p class="latest-kicker">Current release</p>
-        <h2 id="latestTitle">v2.0.2 <span class="latest-type">Layout fix</span></h2>
-        <p class="latest-date"><time datetime="2026-12-19">19 December 2026</time></p>
+        <h2 id="latestTitle">v2.0.3 <span class="latest-type">Button + bottom-layout fix</span></h2>
+        <p class="latest-date"><time datetime="2026-12-20">20 December 2026</time></p>
       </div>
       <div class="latest-actions">
-        <a class="btn btn-paper" href="releases/superk-2.0.2.zip">Download v2.0.2 ZIP <span aria-hidden="true">&rarr;</span></a>
-        <a class="latest-link" href="https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.2" target="_blank" rel="noopener">Release on GitHub</a>
+        <a class="btn btn-paper" href="releases/superk-2.0.3.zip">Download v2.0.3 ZIP <span aria-hidden="true">&rarr;</span></a>
+        <a class="latest-link" href="https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.3" target="_blank" rel="noopener">Release on GitHub</a>
       </div>
     </div>
-    <p class="latest-lead">The classroom dock is now a compact bottom-right button, and its expanded file list scrolls normally instead of crushing its topic groups. Popup topic headers show their name and count again, with proper disclosure arrows.</p>
+    <p class="latest-lead"><b>Close</b> now returns the dock to its floating button instead of hiding it for the whole session. The panel stays bottom-anchored inside the viewport even above bottom-docked page bars and gets a deeper paper shadow — while popup checkboxes, Select all, action states and Retry failed now follow their labels.</p>
     <ul class="latest-notes">
-      <li>Dock: small corner button; 600 px max panel; full-height topic groups in a scrollable list.</li>
-      <li>Lists: topic name + file count restored, inline chevron icons, working mouse and keyboard collapse.</li>
-      <li>Extract over your existing folder, press Reload, and confirm the card says 2.0.2.</li>
+      <li>Dock: 48 px corner button; expanded panel is capped at 72dvh and stays attached to the bottom, never clipped off the top.</li>
+      <li>Buttons: direct checkbox clicks, filtered Select all, disabled actions during jobs, Retry failed kept on partial failure, and visible skip notices.</li>
+      <li>Extract over your existing folder, press Reload, and confirm the card says 2.0.3.</li>
     </ul>
+  </section>
+
+  <section class="upd-block" id="v203-details" aria-labelledby="v203Title">
+    <p class="upd-section-kicker">Fixed in v2.0.3</p>
+    <h2 class="upd-h2" id="v203Title">A dock that closes cleanly. Buttons that keep their promises.</h2>
+    <p class="upd-sub">Follow-up to the v2.0.2 layout repair. Detection, ZIP pipeline, file naming and download limits are unchanged.</p>
+    <div class="fix-grid stagger">
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">01</span>
+        <h3>Close no longer hides the dock for the session</h3>
+        <p>v2.0.2 stored a session flag when the X button was clicked, so even reloading could not bring the dock back. Close now collapses the panel back to the floating button, returns keyboard focus, and clears the legacy flag. Escape does the same.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">02</span>
+        <h3>The panel stays bottom-anchored and on-screen</h3>
+        <p>The maximum height now subtracts the bottom offset, safe area and any lift above page bars docked at the bottom. It never exceeds 72% of the viewport or pushes past the top gap; the file list scrolls and the Download selected footer remains reachable.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">03</span>
+        <h3>Every button follows its label</h3>
+        <p>Clicking a popup checkbox toggled twice because its row handler reversed the native change; it now toggles once while row clicks still work. Select all adds only files matching the current search, actions disable during an active job, partial failures keep Retry failed in the dock, and skipped-file notices are actually rendered.</p>
+      </article>
+      <article class="fix reveal">
+        <span class="fix-num" aria-hidden="true">04</span>
+        <h3>A deeper paper shadow and cleaner surface</h3>
+        <p>The panel gets a warm gradient, layered elevation shadow, a pill file-count and a stronger primary button. The floating button uses a dimensional ink fill with its own layered shadow and hover lift; notices use a warm amber card. Focus rings and reduced-motion rules remain.</p>
+      </article>
+    </div>
+    <div class="also reveal">
+      <h3>Verified by browser tests</h3>
+      <ul>
+        <li>New button and bottom-layout tests: Close → floating button → reload recovery; panel geometry at 742×618, 742×500 and above an 88 px fixed page bar; checkbox, filtered Select all, Clear and a real two-file Download selected job; busy disables; partial-failure Retry after 8 s; skipped-file notice.</li>
+        <li>npm test: lint, 42 unit tests, simulations and 19 Chromium E2E tests pass. Legacy regression suite passes too.</li>
+      </ul>
+    </div>
   </section>
 
   <section class="upd-block" id="v202-details" aria-labelledby="v202Title">
@@ -298,7 +334,7 @@
     <ol class="upgrade-steps">
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">1</span>
-        <div><h3>Download and extract</h3><p>Grab <code>superk-2.0.2.zip</code> and extract it over your existing SuperK folder.</p></div>
+        <div><h3>Download and extract</h3><p>Grab <code>superk-2.0.3.zip</code> and extract it over your existing SuperK folder.</p></div>
       </li>
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">2</span>
@@ -306,7 +342,7 @@
       </li>
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">3</span>
-        <div><h3>Check the version</h3><p>The card should say <b>2.0.2</b>. Open a classroom and try <b>Download all</b>.</p></div>
+        <div><h3>Check the version</h3><p>The card should say <b>2.0.3</b>. Open a classroom and try <b>Download all</b>.</p></div>
       </li>
     </ol>
     <div class="upgrade-actions">
@@ -336,7 +372,7 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v2.0.2 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
+    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v2.0.3 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
     <nav class="foot-links" aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="story.html">Story</a>

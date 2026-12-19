@@ -1,4 +1,4 @@
-/* popup.js — SuperK v2.0.2: stale-while-revalidate list, per-topic ZIPs,
+/* popup.js — SuperK v2.0.3: stale-while-revalidate list, per-topic ZIPs,
    local history marks, real job progress, cancel, retry failed, diagnostics. */
 const core = globalThis.SuperKCore;
 const schema = globalThis.SuperKSchema;
@@ -60,6 +60,10 @@ function activeItems() {
   return ACTIVE ? ALL.filter((i) => i.subject === ACTIVE) : [];
 }
 
+function itemMatches(it, q) {
+  return !q || `${it.topic || ""} ${it.title || ""} ${it.display || ""}`.toLowerCase().includes(q);
+}
+
 function renderChips() {
   const bar = $("subjects");
   bar.textContent = "";
@@ -92,7 +96,7 @@ function render(filter = "") {
   list.textContent = "";
   const q = filter.trim().toLowerCase();
   const scoped = activeItems().slice().sort((a, b) => (a.tOrder - b.tOrder) || (a.cOrder - b.cOrder));
-  const items = scoped.filter((i) => !q || `${i.topic || ""} ${i.title || ""} ${i.display || ""}`.toLowerCase().includes(q));
+  const items = scoped.filter((i) => itemMatches(i, q));
   $("count").textContent = String(scoped.length);
   if (!scoped.length) {
     const empty = mk("div", "empty", "No files in this subject yet. Open a subject topic page, then Rescan.");
@@ -146,7 +150,9 @@ function render(filter = "") {
       cb.setAttribute("aria-label", "Select " + (it.display || it.title || "file"));
       cb.onchange = () => { if (cb.checked) sel.add(key(it)); else sel.delete(key(it)); updateFoot(); };
       row.onclick = (e) => {
-        if (e.target.closest(".dl")) return;
+        // The checkbox performs its own native toggle + change event. Only
+        // clicks on the rest of the row should toggle it here.
+        if (e.target === cb || e.target.closest(".dl")) return;
         cb.checked = !cb.checked;
         if (cb.checked) sel.add(key(it)); else sel.delete(key(it));
         updateFoot();
@@ -191,6 +197,7 @@ function updateFoot() {
   $("downloadSel").disabled = sel.size === 0 || busy;
   $("downloadAll").disabled = activeItems().length === 0 || busy;
   document.querySelectorAll(".topic-zip").forEach((b) => { b.disabled = busy; });
+  document.querySelectorAll(".item .dl").forEach((b) => { b.disabled = busy; });
 }
 
 function skeleton() {
@@ -494,7 +501,11 @@ $("q").oninput = (e) => {
   });
 })();
 $("rescan").onclick = () => { void load(false); };
-$("selectAll").onclick = () => { sel = new Set(activeItems().map(key)); render($("q").value); };
+$("selectAll").onclick = () => {
+  const q = $("q").value.trim().toLowerCase();
+  for (const it of activeItems()) if (itemMatches(it, q)) sel.add(key(it));
+  render($("q").value);
+};
 $("clear").onclick = () => { sel.clear(); render($("q").value); };
 $("downloadAll").onclick = () => { if (!isBusy()) void startZip(activeItems(), ACTIVE || "Subject", "popup"); };
 $("downloadSel").onclick = () => {

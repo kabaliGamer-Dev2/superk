@@ -1,6 +1,6 @@
-# SuperK Official v2.0.2 — Created by Kabali Gamer
+# SuperK Official v2.0.3 — Created by Kabali Gamer
 
-![v2.0.2](https://img.shields.io/badge/v2.0.2-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
+![v2.0.3](https://img.shields.io/badge/v2.0.3-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
 
 List and bulk-download study files from any Parul University elearning classroom / subject page — PDF, PPTX, DOCX, XLSX and MP4 — grouped by topic and packed into one ZIP.
 
@@ -22,7 +22,7 @@ Full walkthrough with screenshots: `official/installation.html`. Origin story: `
 - **Every study file type** — the live subjects API's PDF, PPTX, DOCX, XLSX and MP4 entries, grouped in syllabus order (`8. PPTs/`, `6. Assignments/`, …). File classification uses URL type, not the portal's inconsistent `kind` label.
 - **Live encrypted API decoding** — decodes the portal's `{response, z:1}` AES-GCM + gzip payload in the page with the same public client cipher; no extra server.
 - **One-click subject ZIPs** — deterministic topic folders, extension-preserving names, no doubled `.pdf`, no `PDF` assumptions.
-- **Classroom dock** — collapsed bottom pill; expand for search, selection, per-topic ZIP, Download all, progress, cancel and retry. Escape collapses it; dismiss for the session.
+- **Classroom dock** — compact 48 px button at the bottom-right; expand for search, selection, per-topic ZIP, Download all, progress, cancel and retry. The panel is bottom-anchored, stays on-screen, and **Close / Escape** return it to the floating button. Hide it permanently from Options if preferred.
 - **Smart filenames** — `Subject_Topic_Title.ext`; generic "PPT"/"Assignment" titles resolved from cloud slugs, duplicates numbered.
 - **Safe by design** — validated HEAD size pre-flight, 6-way fetch, real-byte 150 MB ZIP cap, automatic individual-download fallback, local-only ✓ history / skip option, read-only page session use.
 - **100% private** — zero telemetry, zero servers; session tokens never leave your browser. Popup/options fonts are bundled locally.
@@ -30,7 +30,7 @@ Full walkthrough with screenshots: `official/installation.html`. Origin story: `
 
 ## Files
 
-- `manifest.json` — MV3 v2.0.2, Chrome 109+, four exact host permissions, options UI.
+- `manifest.json` — MV3 v2.0.3, Chrome 109+, four exact host permissions, options UI.
 - `injected.js` (existing MAIN-world bridge) — classroomId + session read, encrypted subjects fetch/decode, current-breadcrumb detection, viewer-cache fallback.
 - `content.js` — isolated-world bridge → per-classroom `chrome.storage.local` keys (`pu_items_<cid>`, `pu_meta_<cid>`) plus legacy fields.
 - `popup.html/css/js` — stale-while-revalidate list, search, selection, per-topic ZIP, progress, history markers, cancel/retry.

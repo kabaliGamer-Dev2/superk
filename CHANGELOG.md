@@ -3,6 +3,32 @@
 All notable changes to **SuperK** are documented in this file.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.3] — 20 December 2026
+
+Button-behavior and dock-positioning repair for the issues reported after
+v2.0.2. File detection, ZIP contents, naming and download limits are unchanged.
+
+### Fixed
+- **Close button hid the classroom dock for the entire browser session.** Clicking X stored `pu_dock_dismissed` in `chrome.storage.session`, so even a page reload could not bring the dock back. Close now returns the panel to the floating button, focuses it, and the obsolete flag is ignored and cleared on load. Escape uses the same close path; there is no permanent per-session hide state.
+- **Expanded panel extended above the top of the viewport.** `bottom` included `--sk-lift` (up to 220 px above a bottom-docked page bar) while `max-height` did not subtract it. The panel now uses `min(600px, 72dvh, 100dvh − bottom offset − lift − 16px top gap)`, with `vh` fallback, so it remains bottom-anchored and on-screen. A measured 742 × 618 viewport with an 88 px fixed footer previously produced `top = -24 px`; the repaired panel stays at `top >= 8 px`, clears the footer and keeps its Download selected footer visible even at 500 px height.
+- **Popup checkbox click failed to change selection.** The row click handler manually flipped the checkbox after its native activation, cancelling the user's click; row clicks still work. Direct checkbox clicks now update selection once and the footer state immediately.
+- **Select all ignored the current search.** It now adds only files matching the active filter; with "Assignments" showing two files, Clear → Select all gives 2 selected (not 8).
+- **Action buttons did not reflect a busy job.** Dock per-file and Topic ZIP buttons and the Download selected button now disable while a job is active (selection/search remain usable); popup per-file Download and Download all states disable consistently and re-enable when the job ends.
+- **Partial failures lost Retry failed in the dock.** A finished job with failed items now exposes Retry failed alongside Show folder and is not auto-hidden by the 8-second success timer. `pu_job_items.jobId` must match the visible job before offering retry.
+- **Dock notices were set but never rendered.** `state.notice` is now initialized and shown as a warm notice card (for example when every file is already marked downloaded), and start actions clear stale notices.
+- **Dock group toggles no longer lose keyboard focus on every click.** They update `aria-expanded` and `.rows.hidden` in place instead of rerendering the panel. Select all/Clear rerenders restore focus through `data-focus-id`.
+- **Inactive controls were semantically misleading.** Topic ZIP labels include the topic and drawn icons remain accessible; options cache clearing no longer mentions a removed dismissal key.
+
+### Changed
+- **Dock visual polish:** warm paper gradient, layered shadows (30/16/4 px layers plus inner highlight), rounded 24 px panel, pill-shaped file count, stronger primary button with tactile offset, dimensional ink FAB with hover lift, and subtle group shadows.
+- **Toolbar/footer hierarchy:** 72dvh ceiling keeps the floating panel close to the bottom; list gets the remaining height; Download selected and privacy note remain pinned in view. Empty/skip notices use readable contrast.
+- **Tests:** added `tests/e2e/buttons.spec.js` with seven browser tests covering Close/ reload recovery, bottom anchoring with and without a fixed page bar, short viewport, tick selection, filtered Select all, actual two-file Download selected job, active-job disables, partial-failure Retry after 8.3 s and rendered skipped-file notice.
+
+### Verification
+- `npm test`: lint, 42 unit tests, two simulations and 19 Chromium E2E tests pass.
+- `npm run test:legacy`: all pass.
+- Live site preview → production checks repeated after building the new v2.0.3 ZIP.
+
 ## [2.0.2] — 19 December 2026
 
 Layout bug-fix release for the classroom dock and popup subject list. Detection

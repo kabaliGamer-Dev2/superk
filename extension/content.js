@@ -1,5 +1,5 @@
 /* content.js — isolated world bridge: injects injected.js, relays results to storage.
-   v2.0.2 writes per-classroom cache keys in addition to the legacy record so two
+   v2.0.3 writes per-classroom cache keys in addition to the legacy record so two
    open classroom tabs cannot clobber each other (D-09 / P-12). */
 (function () {
   const MSG = "PU_PDFS";

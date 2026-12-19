@@ -1,4 +1,4 @@
-/* options.js — options page wiring for v2.0.2. */
+/* options.js — options page wiring for v2.0.3. */
 (function () {
   "use strict";
   const core = globalThis.SuperKCore;
@@ -63,12 +63,8 @@
       const all = await chrome.storage.local.get(null);
       const remove = Object.keys(all).filter(isCacheKey);
       if (remove.length) await chrome.storage.local.remove(remove);
-      if (chrome.storage.session) {
-        const sessionKeys = [];
-        if (typeof chrome.storage.session.remove === "function") {
-          await chrome.storage.session.remove(["pu_sizes", "pu_dock_dismissed"]);
-        }
-        void sessionKeys;
+      if (chrome.storage.session && typeof chrome.storage.session.remove === "function") {
+        await chrome.storage.session.remove("pu_sizes");
       }
       status("actionStatus", "Cached scan data and job progress cleared.");
     } catch (e) {

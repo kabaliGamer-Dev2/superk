@@ -7,10 +7,41 @@ For the file-level record, see [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Released | Type | Highlights |
 |---|---|---|---|
+| [2.0.3](#v203--dock-buttons--bottom-anchoring) | 20 December 2026 | Button + layout bug-fix | Close returns to the floating button; bottom-anchored, height-capped dock clears bottom page bars; popup checkbox and filtered Select all fixed; busy/Retry rules and deeper paper shadow |
 | [2.0.2](#v202--dock--list-layout-fix) | 19 December 2026 | Layout bug-fix | Small bottom-right dock button; scrollable full-height file groups; restored popup topic headers and proper chevron icons |
 | [2.0.1](#v201--all-file-detection--faster-zips) | 19 December 2026 | Feature release | PDF, PPTX, DOCX, XLSX and MP4 detection; encrypted API decoding; classroom dock; faster ZIP pipeline; history, options and cancel/retry |
 | [1.0.5](#v105--bug-fix-release) | 19 December 2026 | Bug-fix release | Reliable one-click ZIPs, correct classroom lists, a real 150 MB ceiling, feedback form and database agreement |
 | [1.0.0](#v100--first-public-release) | October 2026 | First public release | One-click subject ZIPs, automatic subject detection, smart filenames, instant quick filter |
+
+---
+
+## v2.0.3 — Dock buttons + bottom anchoring
+
+**Released:** 20 December 2026
+
+**Download:** [superk-2.0.3.zip](official/releases/superk-2.0.3.zip)
+**GitHub release:** [SuperK v2.0.3](https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.3)
+
+A targeted repair for the dock Close/position behavior and controls that did not follow their labels in v2.0.2. File detection, ZIP contents, naming and download limits are unchanged.
+
+### Fixed
+
+- **Close no longer hides the dock for the whole session.** v2.0.2 saved `pu_dock_dismissed` in session storage when X was pressed, so even reloading did not bring it back. Close now collapses the panel to the floating button and returns keyboard focus; Escape takes the same path. The legacy session flag is ignored and cleared when the update loads. To keep the dock off permanently, use Options → Dock.
+- **The expanded panel no longer goes off the top of the screen.** Its bottom was lifted above bottom-docked page elements, but its max-height still used the full viewport. The panel is now bottom-anchored and capped by the smaller of 600 px, 72% of viewport height, and the space left above the bottom offset/lift (with 16 px top gap). A 742 × 618 viewport with an 88 px fixed page bar previously gave `top = −24 px`; it now stays fully visible, keeps the footer buttons reachable at 500 px height, and maintains the 72% ceiling.
+- **Popup checkboxes now toggle when clicked directly.** The row click handler was flipping the checkbox a second time after the browser's native toggle. It now ignores checkbox clicks and only toggles when the rest of the row is clicked.
+- **Popup Select all respects the active search.** It adds only matching files instead of selecting the entire subject while filtered.
+- **Action states follow the selected action.** Dock per-file downloads, Topic ZIP and Download selected disable during an active job; popup per-file Download buttons do too, and Download all reflects the busy state. Selection and search stay usable.
+- **Partial failures keep Retry failed in the dock.** A done-with-failures ZIP shows both Show folder and Retry failed, and is not auto-hidden after the 8-second success delay. Retry data is matched to the current job id.
+- **Dock notices actually appear.** The previously assigned-but-never-rendered `state.notice` is now part of the panel, so an all-files-skipped result (or a start error) gives immediate feedback instead of silence.
+- **Dock group toggles keep focus.** They toggle in place instead of rerendering the whole panel, and Select all/Clear restore keyboard focus after their rerender.
+- **A deeper paper shadow and clearer surface.** The panel uses a warm gradient with a layered elevation shadow, stronger primary button, pill file-count and subtle group shadows; the floating button uses a dimensional ink fill with hover lift. No contrast or forced-colors regressions.
+
+### Verification
+
+- New `tests/e2e/buttons.spec.js`: 7 tests covering Close → floating button → reload recovery; geometry at 742 × 618, 742 × 500 and above an 88 px fixed bar; dock checkbox, Select all/Clear; an actual two-file Download selected job; busy states; partial-failure Retry after 8.3 s; and the skipped-files notice.
+- `npm test`: lint + 42 unit tests + simulations + 19 Chromium E2E tests pass.
+- `npm run test:legacy` passes.
+- Release ZIP is rebuilt as `superk-2.0.3.zip`; preview and production deployments verified before completion.
 
 ---
 

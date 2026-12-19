@@ -1,4 +1,4 @@
-/* dock.js — SuperK v2.0.2 floating classroom download dock.
+/* dock.js — SuperK v2.0.3 floating classroom download dock.
    Isolated world content script: Shadow DOM, bundled styles, no external CSS
    or fonts, never edits LMS DOM, and ignores synthetic events. */
 (function () {
@@ -37,7 +37,7 @@
     job: null,
     jobItems: null,
     expanded: false,
-    dismissed: false,
+    notice: "",
     routeOk: false,
     hideJobId: null,
     filter: "",
@@ -49,8 +49,10 @@
   };
 
   const STYLE = `
-    :host{all:initial;position:fixed;right:max(16px,env(safe-area-inset-right,0px));
-      bottom:calc(max(16px,env(safe-area-inset-bottom,0px)) + var(--sk-lift,0px));
+    :host{all:initial;--sk-edge:16px;--sk-top-gap:16px;--sk-gap:10px;
+      --sk-bottom:max(var(--sk-edge),env(safe-area-inset-bottom,0px));
+      position:fixed;right:max(var(--sk-edge),env(safe-area-inset-right,0px));
+      bottom:calc(var(--sk-bottom) + var(--sk-lift,0px));
       z-index:2147483000;
       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
       font-size:14px;line-height:1.45;color:#2A2529;color-scheme:light;text-align:left;
@@ -58,22 +60,38 @@
     *,*::before,*::after{box-sizing:border-box}
     button,input{font:inherit}
     button{cursor:pointer}
-    .dock{pointer-events:auto;width:min(600px,calc(100vw - 24px));max-height:min(640px,calc(100vh - 32px));
-      display:flex;flex-direction:column;background:#FBF9F3;border:1.5px solid #2A2529;
-      border-radius:22px;box-shadow:0 12px 32px rgba(42,37,41,.18);overflow:hidden;
-      animation:sk-rise .18s ease-out}
-    @keyframes sk-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+    .dock{pointer-events:auto;width:min(600px,calc(100vw - var(--sk-edge) - var(--sk-edge)));
+      max-height:min(600px,72vh,calc(100vh - var(--sk-bottom) - var(--sk-lift,0px) - var(--sk-top-gap)));
+      max-height:min(600px,72dvh,calc(100dvh - var(--sk-bottom) - var(--sk-lift,0px) - var(--sk-top-gap)));
+      display:flex;flex-direction:column;overflow:hidden;
+      background:linear-gradient(180deg,#FFFDF8 0%,#FBF9F3 58%,#F7F2E7 100%);
+      border:1.5px solid #2A2529;border-radius:24px;
+      box-shadow:
+        0 30px 64px -24px rgba(42,37,41,.58),
+        0 16px 32px -18px rgba(42,37,41,.36),
+        0 4px 10px rgba(42,37,41,.10),
+        inset 0 1px 0 rgba(255,255,255,.92);
+      transform-origin:100% 100%;
+      animation:sk-rise .24s cubic-bezier(.2,.85,.25,1)}
+    @keyframes sk-rise{from{opacity:0;transform:translateY(12px) scale(.975)}to{opacity:1;transform:none}}
     .fab-wrap{pointer-events:auto}
     .fab{position:relative;display:grid;place-items:center;width:48px;height:48px;padding:0;
-      border:1.5px solid #2A2529;border-radius:50%;background:#2A2529;color:#F3F0E7;
-      box-shadow:0 10px 26px rgba(42,37,41,.24);font-weight:800;font-size:20px;line-height:1;
-      transition:transform .16s ease-out,box-shadow .16s ease-out}
-    .fab:hover{transform:translateY(-1px);box-shadow:0 13px 28px rgba(42,37,41,.28)}
-    .fab:active{transform:translateY(0)}
+      border:1.5px solid #211D22;border-radius:50%;color:#F3F0E7;cursor:pointer;
+      background:radial-gradient(125% 125% at 30% 18%,#4C424A 0%,#2A2529 48%,#171418 100%);
+      box-shadow:
+        0 16px 30px -10px rgba(42,37,41,.66),
+        0 6px 12px rgba(42,37,41,.28),
+        inset 0 1px 0 rgba(255,255,255,.24);
+      font-family:inherit;font-weight:800;font-size:20px;line-height:1;
+      transition:transform .16s ease-out,box-shadow .16s ease-out,filter .16s ease-out}
+    .fab:hover{transform:translateY(-2px) scale(1.03);
+      box-shadow:0 22px 34px -12px rgba(42,37,41,.68),0 8px 14px rgba(42,37,41,.28),inset 0 1px 0 rgba(255,255,255,.24)}
+    .fab:active{transform:translateY(0) scale(.98);filter:brightness(.96)}
     .fab-mark{display:block;line-height:1}
     .fab-count{position:absolute;top:-5px;right:-5px;min-width:21px;height:21px;padding:0 5px;
       display:grid;place-items:center;border:1.5px solid #2A2529;border-radius:99px;
-      background:#FBF9F3;color:#2A2529;font-weight:700;font-size:12px;line-height:1;font-variant-numeric:tabular-nums}
+      background:#FFFDF8;color:#2A2529;font-weight:700;font-size:12px;line-height:1;font-variant-numeric:tabular-nums;
+      box-shadow:0 3px 7px rgba(42,37,41,.22)}
     .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
       clip:rect(0,0,0,0);white-space:nowrap;border:0}
     .bar{display:flex;align-items:center;gap:10px;min-height:54px;padding:8px 10px 8px 16px}
@@ -81,9 +99,17 @@
     .brand .gem{color:#2A2529;font-size:15px}
     .subject{flex:1;min-width:0;font-weight:600;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .count{flex:none;font-size:12.5px;font-weight:600;color:#544D52;white-space:nowrap}
-    .pad{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:10px 16px 14px}
-    .title-row{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:12px 16px 4px}
-    .title-row .subject{font-size:19px;font-weight:700;letter-spacing:-.01em}
+    .pad{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;padding:12px 16px 14px}
+    .title-row{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;padding:13px 16px 12px;
+      background:linear-gradient(180deg,rgba(255,253,248,.8),rgba(248,243,233,.55));
+      border-bottom:1px solid #E7DFCD}
+    .title-row .brand{font-size:15px}
+    .title-row .subject{font-size:18px;font-weight:700;letter-spacing:-.012em;line-height:1.25}
+    .title-row .count{font-size:12.5px;font-weight:600;color:#544D52;background:#F3F0E7;
+      border:1px solid #D9D1BC;border-radius:999px;padding:4px 9px;line-height:1.2}
+    .title-row .pill{padding:8px 14px}
+    .title-row .pill.ink{box-shadow:0 3px 0 #151216}
+    .title-row .pill.ink:active{transform:translateY(2px);box-shadow:0 1px 0 #151216}
     .pill{flex:none;border:1.5px solid #2A2529;border-radius:99px;padding:7px 12px;background:#F3F0E7;
       color:#2A2529;font-weight:600;font-size:13px;white-space:nowrap}
     .pill.ink{background:#2A2529;color:#F3F0E7}
@@ -92,9 +118,10 @@
     .pill.ink:hover:not(:disabled){background:#2A2529;filter:brightness(1.12)}
     .pill-icon{width:32px;height:32px;padding:0;display:grid;place-items:center}
     .pill .ic{display:block;width:15px;height:15px}
-    .icon-btn{flex:none;width:36px;height:36px;border-radius:50%;border:1.5px solid #2A2529;
-      background:#F3F0E7;color:#2A2529;font-size:18px;line-height:1;display:grid;place-items:center;padding:0}
-    .icon-btn:hover{background:#fff}
+    .icon-btn{flex:none;width:34px;height:34px;border-radius:50%;border:1.5px solid #2A2529;
+      background:#FBF9F3;color:#2A2529;font-size:18px;line-height:1;display:grid;place-items:center;padding:0;
+      transition:background .14s,transform .14s}
+    .icon-btn:hover{background:#fff;transform:translateY(-1px)}
     .icon-btn .ic{display:block;width:16px;height:16px}
     .bar .subject{display:flex;flex-direction:column;gap:1px}
     .bar .subject small{font-weight:400;font-size:12.5px;color:#544D52}
@@ -102,19 +129,25 @@
     .status-line .grow{flex:1;min-width:160px}
     .progress{height:8px;background:#E9E3D1;border:1px solid #2A2529;border-radius:99px;overflow:hidden;margin:10px 0 4px}
     .progress > span{display:block;height:100%;background:#2A2529;border-radius:99px}
-    .pad > .toolbar,.pad > .foot,.pad > .fine,.pad > .empty,.pad > .note{flex:none}
-    .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .pad > .toolbar,.pad > .foot,.pad > .fine,.pad > .empty,.pad > .note,.pad > .notice{flex:none}
+    .toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px}
     .search{flex:1 1 200px;min-width:150px;display:flex;align-items:center;gap:7px;
-      border:1.5px solid #2A2529;border-radius:99px;background:#fff;padding:7px 12px}
+      border:1.5px solid #2A2529;border-radius:999px;background:#FFFDF8;padding:7px 12px;
+      box-shadow:inset 0 1px 2px rgba(42,37,41,.07);
+      transition:border-color .14s,box-shadow .14s}
+    .search:focus-within{border-color:#2A2529;box-shadow:inset 0 1px 2px rgba(42,37,41,.07),0 0 0 3px rgba(42,37,41,.15)}
     .search input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#2A2529;font-size:13.5px}
+    .search input:focus-visible{outline:0}
     .search input::placeholder{color:#877D82}
-    .list{flex:1 1 auto;min-height:120px;max-height:52vh;overflow:auto;margin:12px -4px 0;padding:0 4px 2px;display:flex;flex-direction:column;gap:8px;
+    .list{flex:1 1 auto;min-height:96px;overflow:auto;margin:10px -4px 0;padding:0 4px 2px;display:flex;flex-direction:column;gap:8px;
       scrollbar-width:thin;scrollbar-color:#2A2529 transparent}
     .list::-webkit-scrollbar{width:8px}
     .list::-webkit-scrollbar-thumb{background:#2A2529;border-radius:99px;border:2px solid #FBF9F3}
     .list > .group{flex:none}
-    .group{border:1.5px solid #2A2529;border-radius:14px;background:#F3F0E7;overflow:hidden}
-    .ghead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:7px;padding:6px 8px;background:#E9E3D1;border-bottom:1.5px solid #2A2529}
+    .group{border:1.5px solid #2A2529;border-radius:14px;background:linear-gradient(180deg,#FBF8F0,#F3EFE3);overflow:hidden;
+      box-shadow:0 3px 8px -5px rgba(42,37,41,.28)}
+    .ghead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:7px;padding:6px 8px;
+      background:linear-gradient(180deg,#ECE6D6,#E5DECB);border-bottom:1.5px solid #2A2529}
     .gtoggle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:transparent;
       color:#2A2529;padding:2px 3px;text-align:left;font:inherit;cursor:pointer}
     .gtoggle .chev{flex:none;width:18px;height:18px;display:grid;place-items:center;color:#544D52;
@@ -123,8 +156,10 @@
     .gtoggle[aria-expanded="false"] .chev{transform:rotate(-90deg)}
     .ghead .gt{flex:1;min-width:0;font-weight:600;font-size:13.5px;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .ghead .topic-zip{flex:none;border:1.5px solid #2A2529;border-radius:99px;background:#FBF9F3;
-      color:#2A2529;font-weight:600;font-size:12px;padding:4px 9px;white-space:nowrap}
+      color:#2A2529;font-weight:600;font-size:12px;padding:4px 9px;white-space:nowrap;
+      box-shadow:0 1px 0 rgba(42,37,41,.14)}
     .ghead .topic-zip:hover{background:#fff}
+    .ghead .topic-zip:disabled,.row .row-dl:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
     .rows{display:flex;flex-direction:column}
     .rows[hidden]{display:none}
     .row{display:flex;align-items:center;gap:9px;min-height:36px;padding:8px 10px;border-top:1px solid #D9D1BC}
@@ -134,24 +169,27 @@
     .row .rt .downloaded{display:inline-block;margin-left:6px;border-radius:99px;background:#FBF9F3;
       border:1px solid #D9D1BC;color:#544D52;font-weight:500;font-size:11.5px;padding:1px 6px}
     .row .row-dl{flex:none;border:1.5px solid #2A2529;border-radius:10px;background:#FBF9F3;color:#2A2529;
-      width:32px;height:30px;padding:0;display:grid;place-items:center;font-weight:700;font-size:15px}
+      width:32px;height:30px;padding:0;display:grid;place-items:center;font-weight:700;font-size:15px;
+      box-shadow:0 1px 0 rgba(42,37,41,.16);transition:background .12s,transform .12s,box-shadow .12s}
     .row .row-dl .ic{display:block;width:15px;height:15px}
     .row .row-dl:hover{background:#fff}
+    .row .row-dl:active{transform:translateY(1px);box-shadow:none}
     .foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid #D9D1BC}
     .foot .sel{flex:1;min-width:120px;font-size:12.5px;color:#544D52}
-    .fine{display:block;margin-top:10px;color:#877D82;font-size:12px}
+    .fine{display:block;margin-top:10px;color:#6B6268;font-size:12px}
     .note{padding:9px 16px;border-top:1px solid #D9D1BC;color:#544D52;font-size:12.5px;background:#FBF9F3}
     .empty{padding:14px 16px;color:#544D52;font-size:13px}
+    .notice{margin-top:10px;padding:9px 11px;border:1px solid #D9D1BC;border-radius:10px;background:#FFF4D8;color:#5A4417;font-size:12.5px;line-height:1.4}
     .scanning .signal{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2A2529;margin-right:6px;animation:sk-pulse 1s infinite alternate}
     @keyframes sk-pulse{from{opacity:.25}to{opacity:1}}
     .note-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#B07A1E;margin-right:6px}
     .hidden{display:none!important}
     button:focus-visible,input:focus-visible{outline:2px solid #2A2529;outline-offset:2px}
-    @media (prefers-reduced-motion:reduce){.dock{animation:none}.scanning .signal{animation:none}}
-    @media (forced-colors:active){.dock,.group,.ghead,.pill,.icon-btn,.row .row-dl{border-color:ButtonText;forced-color-adjust:auto}}
+    @media (prefers-reduced-motion:reduce){.dock{animation:none}.scanning .signal{animation:none}.fab,.row .row-dl{transition:none}}
+    @media (forced-colors:active){.dock,.group,.ghead,.ghead .topic-zip,.fab,.pill,.icon-btn,.row .row-dl,.search{border-color:ButtonText;forced-color-adjust:auto}}
     @media print{:host{display:none!important}}
-    @media (max-width:520px){:host{right:10px}.dock{width:calc(100vw - 20px);max-height:calc(100vh - 24px)}
-      .title-row{padding:10px 12px 2px}.pad{padding:10px 12px 12px}.fine{font-size:11.5px}}
+    @media (max-width:520px){:host{--sk-edge:10px;--sk-top-gap:10px}.dock{width:calc(100vw - 20px)}
+      .title-row{padding:11px 12px 10px}.pad{padding:10px 12px 12px}.fine{font-size:11.5px}}
   `;
 
   function el(tag, cls, text) {
@@ -227,6 +265,9 @@
   }
 
   function isJobActive(job) { return !!(job && ACTIVE.includes(job.phase)); }
+  function hasRetryableFailure(job) {
+    return !!(job && state.jobItems && state.jobItems.jobId === job.id && Number(state.jobItems.failedCount) > 0);
+  }
   function visibleJob() {
     const j = state.job;
     if (!j) return null;
@@ -299,6 +340,7 @@
 
   async function startZip(items, subject) {
     if (isJobActive(visibleJob())) return;
+    state.notice = "";
     try {
       const r = await send({ type: "PU_DOWNLOAD_ZIP", items: items, subject: subject, source: "dock" });
       if (r && r.ok === false && r.reason === "too-big") {
@@ -306,14 +348,26 @@
       } else if (r && r.allSkipped) {
         state.notice = "All files are already marked as downloaded.";
         scheduleRender();
+      } else if (r && r.ok === false) {
+        state.notice = reasonText(r.reason);
+        scheduleRender();
       }
     } catch (e) { state.notice = "Could not start download."; scheduleRender(); }
   }
 
   async function startMany(items) {
     if (isJobActive(visibleJob())) return;
-    try { await send({ type: "PU_DOWNLOAD_MANY", items: items, source: "dock" }); }
-    catch (e) { state.notice = "Could not start download."; scheduleRender(); }
+    state.notice = "";
+    try {
+      const r = await send({ type: "PU_DOWNLOAD_MANY", items: items, source: "dock" });
+      if (r && r.allSkipped) {
+        state.notice = "All files are already marked as downloaded.";
+        scheduleRender();
+      } else if (r && r.ok === false) {
+        state.notice = reasonText(r.reason);
+        scheduleRender();
+      }
+    } catch (e) { state.notice = "Could not start download."; scheduleRender(); }
   }
 
   function retryFailed() {
@@ -328,12 +382,14 @@
     if (id) void send({ type: "PU_SHOW_DOWNLOAD", id: id }).catch(function () {});
   }
 
-  async function dismiss(event) {
-    event.stopPropagation();
-    state.dismissed = true;
+  function closePanel(event) {
+    if (event) event.stopPropagation();
     state.expanded = false;
-    try { await chrome.storage.session.set({ pu_dock_dismissed: true }); } catch (e) { /* unavailable */ }
     render();
+    try {
+      const target = shadow.querySelector(".fab");
+      if (target) target.focus();
+    } catch (e) { /* focus is optional */ }
   }
 
   async function rescan() {
@@ -344,6 +400,7 @@
   function toggleExpanded(event) {
     if (event) event.stopPropagation();
     state.expanded = !state.expanded;
+    if (state.expanded) state.notice = "";
     render();
     try {
       const target = state.expanded
@@ -368,11 +425,12 @@
     if (job && job.phase === "done") {
       bar.append(el("span", "subject", jobText(job)));
       if (job.downloadId && job.kind === "zip") bar.append(click(el("button", "pill", "Show folder"), showFolder));
+      if (hasRetryableFailure(job)) bar.append(click(el("button", "pill", "Retry failed"), retryFailed));
       return bar;
     }
     if (job && (job.phase === "error" || job.phase === "cancelled")) {
       bar.append(el("span", "subject", jobText(job)));
-      if (state.jobItems && state.jobItems.failedCount > 0) bar.append(click(el("button", "pill", "Retry failed"), retryFailed));
+      if (hasRetryableFailure(job)) bar.append(click(el("button", "pill", "Retry failed"), retryFailed));
       bar.append(click(el("button", "pill", "Download all"), function () { void startZip(subjectItems(), currentSubject() || "Subject"); }));
       return bar;
     }
@@ -442,16 +500,12 @@
   function renderExpanded(panel) {
     if (!panel) panel = el("div", "dock");
     const head = addHead(null, false);
-    const collapse = click(el("button", "icon-btn"), toggleExpanded);
-    collapse.type = "button";
-    collapse.append(svgIcon("chevron"));
-    collapse.setAttribute("aria-label", "Collapse SuperK download dock");
-    collapse.setAttribute("aria-expanded", "true");
-    const close = click(el("button", "icon-btn"), dismiss);
+    const close = click(el("button", "icon-btn"), closePanel);
     close.type = "button";
     close.append(svgIcon("close"));
-    close.setAttribute("aria-label", "Hide SuperK dock for this browser session");
-    head.append(collapse, close);
+    close.setAttribute("aria-label", "Close SuperK download panel");
+    close.title = "Close panel";
+    head.append(close);
     panel.append(head);
 
     const body = el("div", "pad");
@@ -469,19 +523,24 @@
     toolbar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
 
     const items = visibleItems();
+    const busy = isJobActive(visibleJob());
     const selectAll = click(el("button", "pill", "Select all"), function () {
       for (const it of items) state.selection.add(it.url);
       render();
     });
-    selectAll.setAttribute("aria-label", "Select all visible files");
+    selectAll.type = "button";
+    selectAll.dataset.focusId = "dock-select-all";
+    selectAll.setAttribute("aria-label", "Select all matching files");
     toolbar.append(selectAll);
     const clearSel = click(el("button", "pill pill-icon"), function () { state.selection.clear(); render(); });
     clearSel.type = "button";
+    clearSel.dataset.focusId = "dock-clear-selection";
     clearSel.append(svgIcon("close"));
     clearSel.setAttribute("aria-label", "Clear selection");
     clearSel.title = "Clear selection";
     toolbar.append(clearSel);
     body.append(toolbar);
+    if (state.notice) body.append(el("div", "notice", state.notice));
 
     if (!state.items.length) {
       body.append(el("div", "empty", state.protocol !== core.PU_PROTOCOL_VERSION && state.items.length ? "Refresh this tab to reconnect SuperK." : "No files found in this classroom yet."));
@@ -499,10 +558,14 @@
         const group = el("div", "group");
         const gh = el("div", "ghead");
         const folded = state.collapsed.has(topic);
+        const rows = el("div", "rows");
+        rows.hidden = folded;
         const gtoggle = click(el("button", "gtoggle"), function () {
-          if (state.collapsed.has(topic)) state.collapsed.delete(topic);
+          const opening = state.collapsed.has(topic);
+          if (opening) state.collapsed.delete(topic);
           else state.collapsed.add(topic);
-          scheduleRender();
+          gtoggle.setAttribute("aria-expanded", String(opening));
+          rows.hidden = !opening;
         });
         gtoggle.type = "button";
         gtoggle.setAttribute("aria-expanded", String(!folded));
@@ -516,9 +579,11 @@
           const listItems = subjectItems().filter(function (it) { return (it.topic || "Files") === topic; });
           void startZip(listItems, `${currentSubject() || "Subject"}_${topic}`);
         });
+        tz.type = "button";
+        tz.disabled = busy;
+        tz.title = `Download ${topic} as a ZIP`;
+        tz.setAttribute("aria-label", `Topic ZIP: download ${topic}`);
         gh.append(gtoggle, tz);
-        const rows = el("div", "rows");
-        rows.hidden = folded;
         for (const it of arr) {
           const row = el("div", "row");
           const cb = makeCheckbox(state.selection.has(it.url), function (ev) {
@@ -531,6 +596,7 @@
           try { if (schema.hasHistory(state.history, it.url)) rt.append(el("span", "downloaded", "downloaded")); } catch (e) { /* ignore */ }
           const dl = click(el("button", "row-dl"), function () { void startMany([it]); });
           dl.append(svgIcon("download"));
+          dl.disabled = busy;
       dl.setAttribute("aria-label", "Download " + (it.display || it.title || "file"));
           dl.title = "Download this file";
           row.append(cb, rt, dl);
@@ -570,7 +636,7 @@
 
   function render() {
     if (!shadow || !root) return;
-    if (!state.routeOk || state.dismissed || !state.settings.dockEnabled) {
+    if (!state.routeOk || !state.settings.dockEnabled) {
       host.style.display = "none";
       return;
     }
@@ -602,7 +668,7 @@
       const sel = shadow.querySelector(".foot .sel");
       if (sel) sel.textContent = `${state.selection.size} selected`;
       const btn = shadow.querySelector("#dock-download-selected");
-      if (btn) btn.disabled = state.selection.size === 0;
+      if (btn) btn.disabled = state.selection.size === 0 || isJobActive(visibleJob());
     } catch (e) { /* ignore */ }
   }
 
@@ -620,18 +686,27 @@
     try {
       const vh = window.innerHeight;
       let minTop = vh;
-      for (const f of [0.15, 0.5, 0.85]) {
-        let node = document.elementFromPoint(Math.round(window.innerWidth * f), vh - 2);
+      let found = false;
+      const probes = [0.15, 0.5, 0.85, Math.max(0, window.innerWidth - 24)];
+      for (const x of probes) {
+        let node = document.elementFromPoint(Math.round(x), vh - 2);
         for (let level = 0; node && level < 8; level++, node = node.parentElement) {
           if (node === host || node === shadow) continue;
           const cs = getComputedStyle(node);
           if (cs.position === "fixed" || cs.position === "sticky") {
             const r = node.getBoundingClientRect();
-            if (r.height > 0 && r.bottom > vh - 2 && r.top < vh) minTop = Math.min(minTop, r.top);
+            if (r.height > 0 && r.bottom > vh - 2 && r.top < vh) {
+              found = true;
+              minTop = Math.min(minTop, r.top);
+            }
           }
         }
       }
-      const lift = Math.max(0, Math.min(220, vh - minTop + 8));
+      // Only lift when a bottom-docked page element is actually in the way.
+      // With no obstruction the dock sits at the true bottom edge; a lift is
+      // capped so the panel still has room for its title + actions on short screens.
+      const maxLift = Math.min(160, Math.max(0, Math.round(vh * 0.25)));
+      const lift = found ? Math.max(0, Math.min(maxLift, vh - minTop + 10)) : 0;
       host.style.setProperty("--sk-lift", lift + "px");
     } catch (e) { /* ignore */ }
   }
@@ -645,9 +720,6 @@
       if (!state.routeOk) { cleanupPanel(); scheduleRender(); return; }
       state.settings = await schema.readSettings(chrome.storage.local);
       if (!state.settings.dockEnabled) { scheduleRender(); return; }
-      if (chrome.storage.session) {
-        try { const s = await chrome.storage.session.get("pu_dock_dismissed"); state.dismissed = !!(s && s.pu_dock_dismissed); } catch (e) { /* ignore */ }
-      }
       state.history = await schema.readHistory(chrome.storage.local);
       const cache = await schema.readClassroomCache(chrome.storage.local, state.room);
       const oldKey = state.lastSubjectKey;
@@ -675,7 +747,7 @@
         const allowed = new Set(subjectItems().map(function (it) { return it.url; }));
         state.selection = new Set(Array.from(state.selection).filter(function (u) { return allowed.has(u); }));
       }
-      if (state.job && state.job.phase === "done" && state.hideJobId !== state.job.id) {
+      if (state.job && state.job.phase === "done" && !hasRetryableFailure(state.job) && state.hideJobId !== state.job.id) {
         const id = state.job.id;
         setTimeout(function () {
           if (state.job && state.job.id === id && state.job.phase === "done") { state.hideJobId = id; scheduleRender(); }
@@ -742,13 +814,17 @@
     } catch (e) { return; }
     if (!state.settings.dockEnabled) { /* listener may still enable later */ }
     chrome.storage.onChanged.addListener(onStorage);
+    try {
+      if (chrome.storage.session && chrome.storage.session.remove) {
+        // v2.0.3 could hide the dock for the whole browser session with no
+        // visible way back. Ignore and clear that legacy flag on upgrade.
+        chrome.storage.session.remove("pu_dock_dismissed", function () { /* ignore */ });
+      }
+    } catch (e) { /* session storage is optional */ }
     shadow.addEventListener("keydown", guard(function (event) {
       if (event.key === "Escape" && state.expanded) {
         event.preventDefault();
-        state.expanded = false;
-        render();
-        const toggle = shadow.querySelector('button[aria-label="Expand SuperK download dock"]');
-        if (toggle) toggle.focus();
+        closePanel(event);
       }
     }));
     window.addEventListener("resize", onResize);

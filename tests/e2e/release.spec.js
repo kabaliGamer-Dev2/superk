@@ -9,8 +9,8 @@ const JSZip = require("../../extension/lib/jszip.min.js");
 const { chromium } = require("@playwright/test");
 const { ROOT } = require("./helpers.js");
 
-test("official superk-2.0.2.zip loads in a clean Chromium profile", async () => {
-  const zip = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, "official", "releases", "superk-2.0.2.zip")));
+test("official superk-2.0.3.zip loads in a clean Chromium profile", async () => {
+  const zip = await JSZip.loadAsync(fs.readFileSync(path.join(ROOT, "official", "releases", "superk-2.0.3.zip")));
   const dest = path.join(ROOT, "test-results", "release-unpacked");
   fs.rmSync(dest, { recursive: true, force: true });
   fs.mkdirSync(dest, { recursive: true });
@@ -36,7 +36,7 @@ test("official superk-2.0.2.zip loads in a clean Chromium profile", async () => 
     let sw = context.serviceWorkers()[0];
     if (!sw) sw = await context.waitForEvent("serviceworker", { timeout: 30000 });
     const extensionId = new URL(sw.url()).host;
-    await expect.poll(async () => sw.evaluate(() => chrome.runtime.getManifest().version)).toBe("2.0.2");
+    await expect.poll(async () => sw.evaluate(() => chrome.runtime.getManifest().version)).toBe("2.0.3");
     const self = await sw.evaluate(async () => {
       const m = chrome.runtime.getManifest();
       return { version: m.version, permissions: m.permissions, handlers: m.content_scripts.map((c) => c.js) };
@@ -46,7 +46,7 @@ test("official superk-2.0.2.zip loads in a clean Chromium profile", async () => 
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(String(e)));
     await page.goto("chrome-extension://" + extensionId + "/options.html", { waitUntil: "load" });
-    await expect(page.locator("#optionsVersion")).toHaveText("v2.0.2");
+    await expect(page.locator("#optionsVersion")).toHaveText("v2.0.3");
     await expect(page.locator("#concurrency")).toHaveValue("6");
     await page.close();
     expect(errors).toEqual([]);

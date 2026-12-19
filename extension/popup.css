@@ -111,6 +111,7 @@ body{width:392px;max-height:600px;background:var(--paper);color:var(--ink);
 .item .dl .ic{display:block;width:14px;height:14px}
 .item .dl:hover{background:#fff}
 .item .dl:active{transform:translate(2px,2px);box-shadow:none}
+.item .dl:disabled{opacity:.45;cursor:not-allowed;box-shadow:none;transform:none}
 .empty{border:1.5px dashed var(--ink2);border-radius:14px;padding:26px 12px;text-align:center;
   color:var(--ink2);font-size:12.5px;background:var(--card)}
 
@@ -187,7 +188,7 @@ body{width:392px;max-height:600px;background:var(--paper);color:var(--ink);
 .linklike:hover{color:var(--ink)}
 .sheet .fine{font:400 10.5px/1.5 var(--mono);color:var(--mut);margin:10px 0 0}
 
-/* v2.0.2 — per-topic ZIP, downloaded marker and persistent job actions */
+/* v2.0.3 — per-topic ZIP, downloaded marker and persistent job actions */
 .ghead .topic-zip{flex:none;display:inline-flex;align-items:center;cursor:pointer;
   background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;
   padding:4px 7px;font:600 11.5px var(--body);white-space:nowrap;box-shadow:1.5px 1.5px 0 rgba(42,37,41,.75)}

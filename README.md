@@ -1,9 +1,9 @@
 # SuperK — Created by Kabali Gamer
 
-One-click PDF + ZIP downloads for Parul University elearning classrooms, plus its official website.
+One-click study-file and ZIP downloads for Parul University elearning classrooms, plus its official website.
 
 **Live site:** https://superk-official.web.app · **Feedback:** https://superk-official.web.app/feedback.html
-**Current release:** v2.0.2 — see the [Update Log](UPDATE_LOG.md), the [web update log](https://superk-official.web.app/updates.html) or [GitHub releases](https://github.com/kabaliGamer-Dev2/superk/releases).
+**Current release:** v2.0.3 — see the [Update Log](UPDATE_LOG.md), the [web update log](https://superk-official.web.app/updates.html) or [GitHub releases](https://github.com/kabaliGamer-Dev2/superk/releases).
 
 ## What it does
 
@@ -12,12 +12,12 @@ After the LMS update removed direct download links, SuperK gives them back:
 - Detects every downloadable file type the portal returns — PDF, PPTX, DOCX, XLSX and MP4 — grouped by topic, in syllabus order
 - Resolves generic faculty titles ("PPT", "Assignment") into real unit names with duplicate numbering
 - Packs whole subjects into one ZIP with topic folders (150 MB cap with automatic individual-download fallback)
-- Classroom dock, per-topic ZIPs, local ✓ history, cancel/retry and an options page
+- Classroom dock: compact bottom-right button, bottom-anchored on-screen panel, Close returns to the button; per-topic ZIPs, local ✓ history, cancel/retry and an options page
 - 100% client-side — zero telemetry, session tokens never leave the browser
 
 ## Install (30 seconds)
 
-1. Download [`official/releases/superk-2.0.2.zip`](official/releases/superk-2.0.2.zip) and extract it
+1. Download [`official/releases/superk-2.0.3.zip`](official/releases/superk-2.0.3.zip) and extract it
 2. `chrome://extensions` → Developer mode ON → **Load unpacked** → pick the extracted folder that contains `manifest.json`
 3. Open any `elearning.paruluniversity.ac.in/classrooms/…/student` page → click the SuperK icon → **Download all**
 
@@ -49,6 +49,8 @@ The live LMS audit that drove the v2.0.1 all-file fixes is in
 [`document/update/SUPERK_v2.0.1_LIVE_LMS_AUDIT.md`](document/update/SUPERK_v2.0.1_LIVE_LMS_AUDIT.md).
 The v2.0.2 dock/list layout repair is documented in
 [`document/update/SUPERK_v2.0.2_UI_FIX.md`](document/update/SUPERK_v2.0.2_UI_FIX.md).
+The v2.0.3 button/close/overflow repair is documented in
+[`document/update/SUPERK_v2.0.3_BUTTON_AUDIT.md`](document/update/SUPERK_v2.0.3_BUTTON_AUDIT.md).
 
 ## Deploy the site
 
