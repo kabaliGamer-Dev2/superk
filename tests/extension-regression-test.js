@@ -1,4 +1,4 @@
-// Static regression guards for the v2.0.3 release surface.
+// Static regression guards for the v2.0.4 release surface.
 const fs = require("fs");
 const path = require("path");
 
@@ -10,7 +10,7 @@ function check(name, cond, extra) {
 const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
 
 const manifest = JSON.parse(read("extension", "manifest.json"));
-check("manifest version is 2.0.3", manifest.version === "2.0.3", " version=" + manifest.version);
+check("manifest version is 2.0.4", manifest.version === "2.0.4", " version=" + manifest.version);
 check("manifest declares minimum Chrome 109", manifest.minimum_chrome_version === "109");
 check("manifest declares the offscreen permission", Array.isArray(manifest.permissions) && manifest.permissions.includes("offscreen"), " permissions=" + JSON.stringify(manifest.permissions));
 check("manifest no longer requests unused scripting permission", !manifest.permissions.includes("scripting"));
@@ -21,7 +21,8 @@ const injected = read("extension", "injected.js");
 check("injected.js decodes the live AES-GCM+gzip envelope (not plain j.items)", /decodeSubjectsEnvelope/.test(read("extension", "injected.js")) && /DecompressionStream\("gzip"\)/.test(read("extension", "injected.js")) && /Array\.isArray\(body\.items\)/.test(read("extension", "injected.js")));
 check("injected.js reads the live aria-current breadcrumb span", /aria-current="page"/.test(injected) && /querySelectorAll\('button, \[aria-current="page"\]'\)/.test(injected));
 check("all live file types are accepted via URL extension", ["fileExtFromUrl", "downloadableUrl", "VIEWER_FILE_EXTS"].every((k) => injected.includes(k)));
-check("dock.js is loaded as a classroom content script", manifest.content_scripts.some((c) => c.matches.some((m) => m.includes("/classrooms")) && c.js.includes("dock.js")));
+check("dock.js loads across the LMS host so SPA navigation is covered", manifest.content_scripts.some((c) => c.matches.includes("https://elearning.paruluniversity.ac.in/*") && c.js.includes("dock.js")));
+check("injected bridge ignores non-classroom portal routes", /if \(!cid\) return;/.test(injected));
 check("web accessible resources still expose only injected.js", manifest.web_accessible_resources.length === 1 && JSON.stringify(manifest.web_accessible_resources[0].resources) === JSON.stringify(["injected.js"]));
 check("manifest description is at most 132 characters", manifest.description.length <= 132, " length=" + manifest.description.length);
 check("manifest no longer has an author key", !Object.prototype.hasOwnProperty.call(manifest, "author"));
@@ -30,6 +31,8 @@ const bg = read("extension", "background.js");
 check("background.js talks to chrome.offscreen and PU_ZIP_START", /chrome\.offscreen/.test(bg) && /PU_ZIP_START/.test(bg));
 check("background.js uses shared libs and a single job state", /download-core\.js/.test(bg) && /zip-build\.js/.test(bg) && /storage-schema\.js/.test(bg) && /pu_job/.test(bg));
 check("background.js tracks chrome.downloads.onChanged", /downloads\.onChanged/.test(bg));
+check("background.js auto-recovers stale classroom tabs after install/startup", /onInstalled/.test(bg) && /PU_DOCK_PING/.test(bg) && /chrome\.tabs\.reload/.test(bg) && /SuperKRecoverOpenDocks/.test(bg));
+check("dock answers the recovery ping with its runtime version", /PU_DOCK_PING/.test(read("extension", "dock.js")) && /getManifest\(\)\.version/.test(read("extension", "dock.js")));
 const off = read("extension", "offscreen.js");
 check("offscreen never calls chrome.downloads directly", !/chrome\.downloads\.download/.test(off) && /PU_ZIP_SAVE/.test(off));
 check("service worker performs the download in handleZipSave", /async function handleZipSave/.test(bg) && /chrome\.downloads\.download\(/.test(bg));

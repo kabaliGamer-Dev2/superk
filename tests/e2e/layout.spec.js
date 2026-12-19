@@ -1,4 +1,4 @@
-// Visual-layout regressions from the v2.0.3 classroom dock bug report.
+// Visual-layout regressions from the v2.0.4 classroom dock bug report.
 // Playwright-only: uses the real unpacked extension and local mock classroom.
 const test = require("@playwright/test");
 const { expect } = test;
@@ -9,7 +9,7 @@ const beforeAll = test.beforeAll;
 const afterAll = test.afterAll;
 const beforeEach = test.beforeEach;
 
-describe("SuperK v2.0.3 layout regressions", () => {
+describe("SuperK v2.0.4 layout regressions", () => {
   /** @type {Awaited<ReturnType<typeof launchExtension>>} */
   let h;
   let classroom;

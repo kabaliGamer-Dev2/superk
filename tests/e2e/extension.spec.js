@@ -11,7 +11,7 @@ const beforeAll = test.beforeAll;
 const afterAll = test.afterAll;
 const beforeEach = test.beforeEach;
 
-describe("SuperK v2.0.3 unpacked extension", () => {
+describe("SuperK v2.0.4 unpacked extension", () => {
   /** @type {Awaited<ReturnType<typeof launchExtension>>} */
   let h;
   let classroom;
@@ -121,7 +121,7 @@ describe("SuperK v2.0.3 unpacked extension", () => {
   test("options: defaults load, settings persist, history/cache clear and reset work", async () => {
     const opt = await h.context.newPage();
     await opt.goto(extensionUrl(h.extensionId, "options.html"), { waitUntil: "load" });
-    await expect(opt.locator("#optionsVersion")).toHaveText("v2.0.3");
+    await expect(opt.locator("#optionsVersion")).toHaveText("v2.0.4");
     await expect(opt.locator("#dockEnabled")).toBeChecked();
     await expect(opt.locator("#concurrency")).toHaveValue("6");
     await expect(opt.locator("#dispatchGapMs")).toHaveValue("0");

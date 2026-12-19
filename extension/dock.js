@@ -1,4 +1,4 @@
-/* dock.js — SuperK v2.0.3 floating classroom download dock.
+/* dock.js — SuperK v2.0.4 floating classroom download dock.
    Isolated world content script: Shadow DOM, bundled styles, no external CSS
    or fonts, never edits LMS DOM, and ignores synthetic events. */
 (function () {
@@ -22,6 +22,23 @@
   let liftFrame = 0;
   let routeTimer = 0;
   let cleanup = false;
+
+  // Answer the background worker's activation check. If an updated extension
+  // asks an already-open tab for this, an old/stale tab never replies and the
+  // worker reloads it so the new content scripts (and this dock) are injected.
+  if (chrome.runtime && chrome.runtime.onMessage && chrome.runtime.onMessage.addListener) {
+    chrome.runtime.onMessage.addListener(function (msg, _sender, sendResponse) {
+      if (!msg || msg.type !== "PU_DOCK_PING") return false;
+      try {
+        sendResponse({
+          ok: true,
+          dock: !cleanup && !!host,
+          version: chrome.runtime.getManifest().version
+        });
+      } catch (e) { /* port closed */ }
+      return false;
+    });
+  }
 
   const state = {
     items: [],
@@ -816,7 +833,7 @@
     chrome.storage.onChanged.addListener(onStorage);
     try {
       if (chrome.storage.session && chrome.storage.session.remove) {
-        // v2.0.3 could hide the dock for the whole browser session with no
+        // v2.0.4 could hide the dock for the whole browser session with no
         // visible way back. Ignore and clear that legacy flag on upgrade.
         chrome.storage.session.remove("pu_dock_dismissed", function () { /* ignore */ });
       }

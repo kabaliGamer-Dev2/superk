@@ -1,5 +1,5 @@
 // The ZIP memory ceiling must hold when HEAD is skipped/unavailable: the real
-// streamed byte count is enforced by the v2.0.3 shared pipeline.
+// streamed byte count is enforced by the v2.0.4 shared pipeline.
 const assert = require("node:assert/strict");
 const JSZip = require("../extension/lib/jszip.min.js");
 const { runZipPipeline } = require("../extension/lib/zip-build.js");

@@ -1,6 +1,6 @@
-# SuperK Official v2.0.3 — Created by Kabali Gamer
+# SuperK Official v2.0.4 — Created by Kabali Gamer
 
-![v2.0.3](https://img.shields.io/badge/v2.0.3-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
+![v2.0.4](https://img.shields.io/badge/v2.0.4-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
 
 List and bulk-download study files from any Parul University elearning classroom / subject page — PDF, PPTX, DOCX, XLSX and MP4 — grouped by topic and packed into one ZIP.
 
@@ -23,6 +23,7 @@ Full walkthrough with screenshots: `official/installation.html`. Origin story: `
 - **Live encrypted API decoding** — decodes the portal's `{response, z:1}` AES-GCM + gzip payload in the page with the same public client cipher; no extra server.
 - **One-click subject ZIPs** — deterministic topic folders, extension-preserving names, no doubled `.pdf`, no `PDF` assumptions.
 - **Classroom dock** — compact 48 px button at the bottom-right; expand for search, selection, per-topic ZIP, Download all, progress, cancel and retry. The panel is bottom-anchored, stays on-screen, and **Close / Escape** return it to the floating button. Hide it permanently from Options if preferred.
+- **No missing dock after an update** — the bridge loads across the LMS host so SPA login/list → classroom navigation shows the dock, and the background worker pings already-open classroom tabs after install/startup. A stale tab that does not answer with the current dock version is reloaded once automatically.
 - **Smart filenames** — `Subject_Topic_Title.ext`; generic "PPT"/"Assignment" titles resolved from cloud slugs, duplicates numbered.
 - **Safe by design** — validated HEAD size pre-flight, 6-way fetch, real-byte 150 MB ZIP cap, automatic individual-download fallback, local-only ✓ history / skip option, read-only page session use.
 - **100% private** — zero telemetry, zero servers; session tokens never leave your browser. Popup/options fonts are bundled locally.
@@ -30,13 +31,13 @@ Full walkthrough with screenshots: `official/installation.html`. Origin story: `
 
 ## Files
 
-- `manifest.json` — MV3 v2.0.3, Chrome 109+, four exact host permissions, options UI.
+- `manifest.json` — MV3 v2.0.4, Chrome 109+, four exact host permissions, LMS-host content script gated to classroom routes, options UI.
 - `injected.js` (existing MAIN-world bridge) — classroomId + session read, encrypted subjects fetch/decode, current-breadcrumb detection, viewer-cache fallback.
 - `content.js` — isolated-world bridge → per-classroom `chrome.storage.local` keys (`pu_items_<cid>`, `pu_meta_<cid>`) plus legacy fields.
 - `popup.html/css/js` — stale-while-revalidate list, search, selection, per-topic ZIP, progress, history markers, cancel/retry.
 - `dock.js` — Shadow DOM classroom dock (uses shared bundled warm-paper CSS).
 - `options.html/js` — settings and local clear/diagnostic controls.
-- `background.js` — single persisted job controller, offscreen dispatch, Chrome download-completion tracking, many-file fallback, history and diagnostics.
+- `background.js` — single persisted job controller, offscreen dispatch, Chrome download-completion tracking, many-file fallback, history/diagnostics, and the throttled ping → reload recovery for already-open classroom tabs after extension install/startup.
 - `offscreen.html/js` — shared ZIP pipeline in a hidden document; calls the service worker to save through Chrome.
 - `lib/download-core.js` + `lib/zip-build.js` — shared filename/bytes/cap/pool/ZIP logic.
 - `lib/storage-schema.js` — settings/history/job state helpers.

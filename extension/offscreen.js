@@ -1,4 +1,4 @@
-/* offscreen.js — DOM-capable ZIP worker for v2.0.3.
+/* offscreen.js — DOM-capable ZIP worker for v2.0.4.
    Owns the fast fetch/ZIP pipeline (shared lib/download-core.js + zip-build.js).
    Offscreen documents only get chrome.runtime, so the service worker performs
    chrome.downloads and tracks real completion. */

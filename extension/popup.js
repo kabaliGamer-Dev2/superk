@@ -1,4 +1,4 @@
-/* popup.js — SuperK v2.0.3: stale-while-revalidate list, per-topic ZIPs,
+/* popup.js — SuperK v2.0.4: stale-while-revalidate list, per-topic ZIPs,
    local history marks, real job progress, cancel, retry failed, diagnostics. */
 const core = globalThis.SuperKCore;
 const schema = globalThis.SuperKSchema;

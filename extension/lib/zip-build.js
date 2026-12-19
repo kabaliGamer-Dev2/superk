@@ -1,4 +1,4 @@
-/* zip-build.js — shared fetch-pool + ZIP assembly pipeline for v2.0.3.
+/* zip-build.js — shared fetch-pool + ZIP assembly pipeline for v2.0.4.
    The caller supplies the JSZip global and (in the offscreen document) saves
    the returned Blob. Keeping the pipeline here means the fallback path and
    the normal offscreen path cannot drift apart. */

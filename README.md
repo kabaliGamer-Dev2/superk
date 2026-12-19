@@ -3,7 +3,7 @@
 One-click study-file and ZIP downloads for Parul University elearning classrooms, plus its official website.
 
 **Live site:** https://superk-official.web.app · **Feedback:** https://superk-official.web.app/feedback.html
-**Current release:** v2.0.3 — see the [Update Log](UPDATE_LOG.md), the [web update log](https://superk-official.web.app/updates.html) or [GitHub releases](https://github.com/kabaliGamer-Dev2/superk/releases).
+**Current release:** v2.0.4 — see the [Update Log](UPDATE_LOG.md), the [web update log](https://superk-official.web.app/updates.html) or [GitHub releases](https://github.com/kabaliGamer-Dev2/superk/releases).
 
 ## What it does
 
@@ -13,13 +13,15 @@ After the LMS update removed direct download links, SuperK gives them back:
 - Resolves generic faculty titles ("PPT", "Assignment") into real unit names with duplicate numbering
 - Packs whole subjects into one ZIP with topic folders (150 MB cap with automatic individual-download fallback)
 - Classroom dock: compact bottom-right button, bottom-anchored on-screen panel, Close returns to the button; per-topic ZIPs, local ✓ history, cancel/retry and an options page
+- Dock recovery: portal-host bridge supports login/list → classroom SPA navigation; after install/update the background worker pings open classroom tabs and reloads a stale tab once so the floating dock never silently disappears
 - 100% client-side — zero telemetry, session tokens never leave the browser
 
 ## Install (30 seconds)
 
-1. Download [`official/releases/superk-2.0.3.zip`](official/releases/superk-2.0.3.zip) and extract it
+1. Download [`official/releases/superk-2.0.4.zip`](official/releases/superk-2.0.4.zip) and extract it
 2. `chrome://extensions` → Developer mode ON → **Load unpacked** → pick the extracted folder that contains `manifest.json`
 3. Open any `elearning.paruluniversity.ac.in/classrooms/…/student` page → click the SuperK icon → **Download all**
+4. Already-open classroom tabs from an earlier update repair automatically on v2.0.4; refreshing the tab once (F5) is the fallback.
 
 Full guide with troubleshooting: [`official/installation.html`](https://superk-official.web.app/installation.html)
 
@@ -51,6 +53,8 @@ The v2.0.2 dock/list layout repair is documented in
 [`document/update/SUPERK_v2.0.2_UI_FIX.md`](document/update/SUPERK_v2.0.2_UI_FIX.md).
 The v2.0.3 button/close/overflow repair is documented in
 [`document/update/SUPERK_v2.0.3_BUTTON_AUDIT.md`](document/update/SUPERK_v2.0.3_BUTTON_AUDIT.md).
+The v2.0.4 missing-dock recovery and SPA activation fix is documented in
+[`document/update/SUPERK_v2.0.4_DOCK_RECOVERY.md`](document/update/SUPERK_v2.0.4_DOCK_RECOVERY.md).
 
 ## Deploy the site
 

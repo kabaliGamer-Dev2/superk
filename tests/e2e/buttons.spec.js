@@ -11,7 +11,7 @@ const afterAll = test.afterAll;
 const beforeEach = test.beforeEach;
 const afterEach = test.afterEach;
 
-describe("SuperK v2.0.3 button and bottom-layout rules", () => {
+describe("SuperK v2.0.4 button and bottom-layout rules", () => {
   /** @type {Awaited<ReturnType<typeof launchExtension>>} */
   let h;
   let classroom;

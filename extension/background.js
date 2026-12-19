@@ -17,6 +17,112 @@ const MANY_MAX_ITEMS = 500;
 let activeJob = null;
 let jobSeq = 0;
 
+/* A browser update/reload leaves already-open classroom tabs without the
+   newly injected content scripts (Chrome only injects on a page load).
+   Ping open classroom tabs after install/startup; a tab that does not answer
+   as the current dock gets one throttled reload so the floating button comes
+   back without asking the student to refresh the LMS manually. */
+const DOCK_PING_TYPE = "PU_DOCK_PING";
+const CLASSROOM_TAB_PATTERN = "https://elearning.paruluniversity.ac.in/classrooms/*";
+const DOCK_RELOAD_QUARANTINE_MS = 30000;
+const dockReloadAttempts = new Map();
+let dockRecoveryTimer = 0;
+
+function pingOpenDock(tabId, expectedVersion) {
+  return new Promise(function (resolve) {
+    let settled = false;
+    let timer = 0;
+    function done(ok, reason) {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolve({ ok: !!ok, reason: reason || "" });
+    }
+    timer = setTimeout(function () { done(false, "timeout"); }, 1200);
+    try {
+      chrome.tabs.sendMessage(tabId, { type: DOCK_PING_TYPE }, function (response) {
+        if (chrome.runtime.lastError) { done(false, "no-receiver"); return; }
+        if (!response || response.ok !== true || response.dock !== true) { done(false, "not-ready"); return; }
+        if (response.version !== expectedVersion) { done(false, "old-version"); return; }
+        done(true, "ready");
+      });
+    } catch (e) { done(false, "send-failed"); }
+  });
+}
+
+function reloadOpenClassroomTab(tabId) {
+  return new Promise(function (resolve) {
+    let settled = false;
+    const timer = setTimeout(function () { if (!settled) { settled = true; resolve(false); } }, 3000);
+    try {
+      chrome.tabs.reload(tabId, {}, function () {
+        const err = chrome.runtime.lastError;
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(!err);
+      });
+    } catch (e) {
+      if (!settled) { settled = true; clearTimeout(timer); resolve(false); }
+    }
+  });
+}
+
+async function recoverOpenClassroomDocks(pattern, options) {
+  const opts = options || {};
+  const force = !!opts.force;
+  const summary = { checked: 0, ready: 0, reloaded: [], skipped: [] };
+  if (!chrome.tabs || typeof chrome.tabs.query !== "function" ||
+      !chrome.runtime || typeof chrome.runtime.getManifest !== "function") return summary;
+  const expectedVersion = chrome.runtime.getManifest().version;
+  let tabs = [];
+  try {
+    tabs = await new Promise(function (resolve) {
+      chrome.tabs.query({ url: pattern }, function (list) {
+        void chrome.runtime.lastError;
+        resolve(Array.isArray(list) ? list : []);
+      });
+    });
+  } catch (e) { return summary; }
+  for (const tab of tabs) {
+    if (!tab || typeof tab.id !== "number" || tab.id < 0) continue;
+    summary.checked++;
+    if (tab.discarded || tab.frozen || tab.status !== "complete") { summary.skipped.push(tab.id); continue; }
+    if (!force) {
+      const ping = await pingOpenDock(tab.id, expectedVersion);
+      if (ping.ok) { summary.ready++; continue; }
+    }
+    const now = Date.now();
+    const last = dockReloadAttempts.get(tab.id) || 0;
+    if (!force && now - last < DOCK_RELOAD_QUARANTINE_MS) { summary.skipped.push(tab.id); continue; }
+    dockReloadAttempts.set(tab.id, now);
+    const reloaded = await reloadOpenClassroomTab(tab.id);
+    if (reloaded) summary.reloaded.push(tab.id); else summary.skipped.push(tab.id);
+  }
+  return summary;
+}
+
+function scheduleDockRecovery(delayMs) {
+  try {
+    if (!chrome.tabs || typeof chrome.tabs.query !== "function" ||
+        !chrome.runtime || typeof chrome.runtime.getManifest !== "function") return;
+    if (dockRecoveryTimer) clearTimeout(dockRecoveryTimer);
+    dockRecoveryTimer = setTimeout(function () {
+      dockRecoveryTimer = 0;
+      void recoverOpenClassroomDocks(CLASSROOM_TAB_PATTERN, {});
+    }, Math.max(0, delayMs == null ? 1200 : delayMs));
+  } catch (e) { /* optional */ }
+}
+
+if (chrome.runtime && chrome.runtime.onInstalled && typeof chrome.runtime.onInstalled.addListener === "function") {
+  chrome.runtime.onInstalled.addListener(function (details) {
+    if (details && (details.reason === "install" || details.reason === "update")) {
+      scheduleDockRecovery(60);
+    }
+  });
+}
+globalThis.SuperKRecoverOpenDocks = recoverOpenClassroomDocks;
+
 /* Uninstall feedback: if a student removes SuperK, ask why on the site form. */
 try {
   if (chrome.runtime && chrome.runtime.setUninstallURL) {
@@ -24,7 +130,7 @@ try {
   }
 } catch (e) { /* older Chromium — non-fatal */ }
 
-/* Let the dock content script read its session-only dismissal flag. */
+/* Let the dock content script remove v2.0.2's legacy session dismissal flag. */
 try {
   if (chrome.storage && chrome.storage.session && typeof chrome.storage.session.setAccessLevel === "function") {
     Promise.resolve(chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" })).catch(function () {});
@@ -804,3 +910,4 @@ chrome.runtime.onMessage.addListener(function (msg, _sender, send) {
 });
 
 void reconcileStoredState();
+scheduleDockRecovery(1200);

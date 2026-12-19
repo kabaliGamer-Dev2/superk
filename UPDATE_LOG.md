@@ -7,11 +7,37 @@ For the file-level record, see [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Released | Type | Highlights |
 |---|---|---|---|
+| [2.0.4](#v204--dock-recovery-after-update) | 20 December 2026 | Dock recovery fix | Background ping finds already-open classroom tabs without the new dock and reloads a stale tab once; LMS-host bridge makes SPA login/list → classroom navigation show the dock; scanner stays inert outside classroom routes |
 | [2.0.3](#v203--dock-buttons--bottom-anchoring) | 20 December 2026 | Button + layout bug-fix | Close returns to the floating button; bottom-anchored, height-capped dock clears bottom page bars; popup checkbox and filtered Select all fixed; busy/Retry rules and deeper paper shadow |
 | [2.0.2](#v202--dock--list-layout-fix) | 19 December 2026 | Layout bug-fix | Small bottom-right dock button; scrollable full-height file groups; restored popup topic headers and proper chevron icons |
 | [2.0.1](#v201--all-file-detection--faster-zips) | 19 December 2026 | Feature release | PDF, PPTX, DOCX, XLSX and MP4 detection; encrypted API decoding; classroom dock; faster ZIP pipeline; history, options and cancel/retry |
 | [1.0.5](#v105--bug-fix-release) | 19 December 2026 | Bug-fix release | Reliable one-click ZIPs, correct classroom lists, a real 150 MB ceiling, feedback form and database agreement |
 | [1.0.0](#v100--first-public-release) | October 2026 | First public release | One-click subject ZIPs, automatic subject detection, smart filenames, instant quick filter |
+
+---
+
+## v2.0.4 — Dock recovery after update
+
+**Released:** 20 December 2026
+
+**Download:** [superk-2.0.4.zip](official/releases/superk-2.0.4.zip)
+**GitHub release:** [SuperK v2.0.4](https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.4)
+
+A missing-dock repair discovered immediately after v2.0.3 shipped. File detection, downloads, ZIP contents, naming and limits are unchanged.
+
+### Fixed
+
+- **Updating with a classroom tab already open could leave no floating dock at all.** Browsers inject declared content scripts only on fresh page loads. After the extension was reloaded, an existing classroom tab had no `superk-dock` host and the new extension's local storage stayed empty. SuperK now pings open classroom tabs after install/update and worker startup; a tab that cannot answer with the current dock version is reloaded once (30-second per-tab throttle). A healthy current tab answers and is left alone.
+- **SPA navigation from login or the classroom list into a subject never got the dock.** The bridge was restricted to `/classrooms/*`, so a tab that started on `/` or `/classrooms` and navigated with `history.pushState` never received the content script. It now loads across the LMS host; the dock stays hidden outside a real classroom route, and the injected scanner returns before any API request or fallback cache write when no classroom id is present.
+- **Recovery is permission-light and does not touch unrelated tabs.** It uses the existing LMS host permission and existing content scripts; no new Chrome permission, cookie, telemetry or storage key. It ignores loading, discarded or frozen tabs and never reloads a tab whose current dock replies.
+- **The dock answers its own readiness check** with `{ok, dock, version}` through the existing extension message channel, so a stale or orphaned tab from an older version cannot masquerade as healthy.
+
+### Verification
+
+- New `tests/e2e/recovery.spec.js`: (1) portal shell shows no dock and writes no scan data, then SPA navigation to the classroom shows the 8-file dock with page state preserved; (2) ping to a current classroom tab reports ready without reloading it; (3) forced recovery reloads a stale tab once and the dock returns.
+- `npm test`: lint, 42 unit tests, both simulations and 22 Chromium E2E tests pass. `npm run test:legacy` passes.
+- Diagnosed on the user's installed 2.0.3 Brave extension: version/path/permissions matched the release and code files were identical, but its local storage was empty because no content script had run in the already-open classroom tab. v2.0.4 repairs this automatically.
+- New release ZIP built deterministically; preview and production sites verified with the new checksum.
 
 ---
 

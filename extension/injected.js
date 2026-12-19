@@ -206,12 +206,11 @@
     busy = true;
     try {
     const cid = classroomId();
+    // Content scripts now load on the whole portal host so a login/list page
+    // can SPA-navigate into a classroom without a full refresh. Never scan
+    // or fall back to viewer-cache files outside an actual classroom route.
+    if (!cid) return;
     post({ type: MSG, status: "scanning", classroomId: cid }, "*");
-    if (!cid) {
-      const fb = perfFiles();
-      post({ type: MSG, status: "done", classroomId: null, items: fb, fallback: true }, "*");
-      return;
-    }
     const sess = session();
     if (!sess) {
       const fb = perfFiles();

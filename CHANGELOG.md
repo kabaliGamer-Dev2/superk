@@ -3,6 +3,29 @@
 All notable changes to **SuperK** are documented in this file.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.4] — 20 December 2026
+
+Missing-dock recovery and SPA activation fix discovered right after v2.0.3
+shipped. File detection, download behavior, ZIP contents, naming and limits are
+unchanged.
+
+### Fixed
+- **No floating layout after updating with the classroom tab already open.** Chrome/Brave inject declared content scripts only on a fresh page load. Reloading the extension left an existing classroom tab with no `superk-dock` host at all (the freshly installed extension's local storage stayed empty; a tab refresh restored it). The background worker now pings open classroom tabs after `onInstalled` and service-worker startup; a tab that cannot answer as the current dock version is reloaded once with a per-tab 30 s throttle. Healthy tabs reply and are left untouched.
+- **SPA login/classroom-list → classroom navigation never injected the dock.** `content_scripts.matches` was restricted to `/classrooms/*`, so a portal tab that started on the home/list route and navigated into a subject with the History API had no bridge. It now loads across `https://elearning.paruluniversity.ac.in/*`; the dock still hides outside `/classrooms/<id>`, and the injected scanner returns immediately when no classroom id is in the URL — no subjects request and no fallback cache write on other portal routes.
+- **Recovery is quiet for active tabs and skips unready ones.** The ping checks both `dock` presence and manifest version, ignores discarded/frozen/loading tabs, uses existing host permissions (no new permission), and never reloads a tab whose current dock answers. Stale manual reloads or earlier-version tabs are covered by the versioned pong.
+- **No new storage.** Recovery adds no cookies, telemetry or remote calls; it only queries matching classroom tabs locally and sends the fixed `PU_DOCK_PING` message.
+
+### Added
+- **`tests/e2e/recovery.spec.js`** with three Chromium tests: portal shell shows no dock and writes no scan data until SPA navigation (then shows the 8-file dock without a page reload); a current dock answers the recovery ping and its page state stays untouched; a forced stale-tab recovery reloads that same tab once and restores the dock.
+- **Mock SPA shell** at `/classrooms` in `tests/mock-portal/server.js` for the same-document navigation test.
+- **Dock recovery documentation** in `document/update/SUPERK_v2.0.4_DOCK_RECOVERY.md`.
+
+### Verification
+- `npm test`: lint, 42 unit tests, two simulations and 22 Chromium E2E tests pass.
+- `npm run test:legacy`: all pass.
+- Installed 2.0.3 state on the user's Brave profile was inspected: extension enabled, path/version 2.0.3, files identical to release, and its local storage database empty — confirming no content script had run in the already-open classroom tab. v2.0.4's background recovery removes the need for a manual refresh.
+- Site preview → production verified after publishing the new ZIP (earlier ZIPs kept).
+
 ## [2.0.3] — 20 December 2026
 
 Button-behavior and dock-positioning repair for the issues reported after

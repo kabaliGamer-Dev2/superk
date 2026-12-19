@@ -28,11 +28,29 @@ nav{display:flex;gap:8px;flex-wrap:wrap} nav button{padding:8px 12px;background:
 </main></body></html>`;
 }
 
+function portalShell() {
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Mock portal SPA</title>
+<style>body{margin:0;padding:24px;background:#f3f0e7;color:#2a2529;font:16px/1.5 system-ui,sans-serif}</style>
+</head><body><main>
+<h1>Portal</h1><p>SPA shell: no classroom route yet.</p>
+<button id="open-classroom" type="button">Open classroom without reloading</button>
+</main><script>
+document.getElementById("open-classroom").addEventListener("click", function () {
+  history.pushState({}, "", "/classrooms/${CLASSROOM_ID}/student");
+  window.dispatchEvent(new PopStateEvent("popstate"));
+});
+</script></body></html>`;
+}
+
 const server = http.createServer(function (req, res) {
   const url = new URL(req.url, "http://127.0.0.1");
   const pathname = url.pathname;
   const get = req.method === "GET" || req.method === "HEAD";
   res.omitBody = req.method === "HEAD";
+  if (get && pathname === "/classrooms") {
+    return send(res, 200, { "Content-Type": "text/html; charset=utf-8" }, portalShell());
+  }
   if (get && /^\/classrooms\/[a-f0-9]{16,}\/student$/i.test(pathname)) {
     const m = pathname.match(/\/classrooms\/([a-f0-9]{16,})\/student/i);
     return send(res, 200, { "Content-Type": "text/html; charset=utf-8" }, page(m[1]));

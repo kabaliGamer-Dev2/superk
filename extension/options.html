@@ -56,7 +56,7 @@
       <svg viewBox="0 0 512 512" width="34" height="34"><g transform="rotate(-24 256 256)" fill="none" stroke="#F3F0E7" stroke-width="28" stroke-linecap="round"><ellipse cx="256" cy="256" rx="196" ry="118" stroke-dasharray="920 140" stroke-dashoffset="35"/></g><circle cx="418" cy="148" r="18" fill="#F3F0E7"/><g fill="none" stroke="#F3F0E7" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><line x1="196" y1="152" x2="196" y2="360"/><line x1="202" y1="258" x2="316" y2="152"/><line x1="236" y1="226" x2="322" y2="360"/></g></svg>
     </span>
     <div>
-      <h1>SuperK Official <span id="optionsVersion">v2.0.3</span></h1>
+      <h1>SuperK Official <span id="optionsVersion">v2.0.4</span></h1>
       <p>Created by Kabali Gamer · Offline guide</p>
     </div>
   </div>
@@ -113,19 +113,19 @@
   </div>
 
   <div class="card">
-    <h2>What’s new in 2.0.3</h2>
+    <h2>What’s new in 2.0.4</h2>
     <ul>
-      <li><b>Dock close + position:</b> the panel stays attached to the bottom and on-screen, even above page bars. <b>Close</b> (or Escape) returns to the floating button — it no longer hides the dock for the session.</li>
-      <li><b>Buttons follow their labels:</b> popup checkboxes work on direct click, <b>Select all</b> follows the search filter, actions disable while a job runs, and a partial failure keeps <b>Retry failed</b> available in the dock.</li>
-      <li><b>Polished surface:</b> layered floating shadow, gradient paper panel, pill file-count and a warm notice when every file was already downloaded.</li>
-      <li><b>Still included from 2.0.1:</b> all five file types, encrypted API decoding, faster ZIPs, real progress, local history, offline fonts.</li>
+      <li><b>Dock appears after updating:</b> SuperK now answers a quick background check from already-open classroom tabs. If a tab is still running the old/orphaned scripts, it is reloaded once so the new floating button is injected — no manual refresh needed.</li>
+      <li><b>Portal navigation covered:</b> the bridge loads across the LMS host but scans only when you are inside a classroom. Navigating from login/the classroom list into a subject by SPA shows the dock without a full page load.</li>
+      <li><b>Carried forward from 2.0.3:</b> Close/Escape return to the floating button; the bottom-anchored panel stays on-screen above page bars; checkbox clicks, filtered <b>Select all</b>, busy states, partial-failure Retry and skipped-file notices work; layered paper shadow and polished surface.</li>
+      <li><b>Still included:</b> all five file types, encrypted API decoding, faster ZIPs, real progress, local history and offline fonts.</li>
     </ul>
   </div>
 
   <div class="card">
     <h2>Troubleshooting</h2>
     <ul>
-      <li><b>"Page bridge is outdated — refresh tab":</b> the extension was reloaded while the classroom tab was already open. Press <code>F5</code> on the classroom tab and reopen SuperK.</li>
+      <li><b>"Page bridge is outdated — refresh tab":</b> the extension was reloaded while the classroom tab was already open. v2.0.4 normally repairs that tab automatically; if it could not, press <code>F5</code> on the classroom tab and reopen SuperK.</li>
       <li><b>Huge subjects (~150MB+):</b> SuperK stops the ZIP step, then switches to individual downloads to protect browser memory.</li>
           <li><b>"No files yet":</b> open a subject topic page (PPT / Notes / Previous papers), then press <b>Rescan</b>.</li>
       <li><b>Paused or failed ZIP:</b> use “Retry failed” in the popup after a partial failure, or Rescan for fresh links.</li>
