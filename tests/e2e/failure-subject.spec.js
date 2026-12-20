@@ -14,7 +14,7 @@ const beforeEach = test.beforeEach;
 const afterEach = test.afterEach;
 const API_RE = /^https:\/\/platform-api\.edorer\.com\/api\/classrooms\//;
 
-describe("SuperK v2.0.5 failure reasons and subject naming", () => {
+describe("SuperK v2.0.6 failure reasons and subject naming", () => {
   /** @type {Awaited<ReturnType<typeof launchExtension>>} */
   let h;
   let page;

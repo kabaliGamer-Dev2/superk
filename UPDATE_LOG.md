@@ -7,6 +7,7 @@ For the file-level record, see [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Released | Type | Highlights |
 |---|---|---|---|
+| [2.0.6](#v206--subject-heading--download-truth) | 20 December 2026 | State + recovery fix | Dock shows a neutral "Choose a subject" on the classroom list instead of the first subject's 27 files; the selected subject's name and exact count stay visible beside job status/banners in dock and popup; restarted workers reconcile real Chrome download states from a persisted per-file map instead of reporting completed downloads as failed |
 | [2.0.5](#v205--failure-reasons--subject-naming) | 20 December 2026 | Feedback + naming fix | Each failed filename shows HTTP 403 — access denied or File was not fetched properly (plus other status/network reasons); dock subject name follows SPA breadcrumb navigation; viewer-cache fallback uses the real subject; scan 403 errors visible; hard-refresh guidance says Ctrl+Shift+R |
 | [2.0.4](#v204--dock-recovery-after-update) | 20 December 2026 | Dock recovery fix | Background ping finds already-open classroom tabs without the new dock and reloads a stale tab once; LMS-host bridge makes SPA login/list → classroom navigation show the dock; scanner stays inert outside classroom routes |
 | [2.0.3](#v203--dock-buttons--bottom-anchoring) | 20 December 2026 | Button + layout bug-fix | Close returns to the floating button; bottom-anchored, height-capped dock clears bottom page bars; popup checkbox and filtered Select all fixed; busy/Retry rules and deeper paper shadow |
@@ -14,6 +15,34 @@ For the file-level record, see [CHANGELOG.md](CHANGELOG.md).
 | [2.0.1](#v201--all-file-detection--faster-zips) | 19 December 2026 | Feature release | PDF, PPTX, DOCX, XLSX and MP4 detection; encrypted API decoding; classroom dock; faster ZIP pipeline; history, options and cancel/retry |
 | [1.0.5](#v105--bug-fix-release) | 19 December 2026 | Bug-fix release | Reliable one-click ZIPs, correct classroom lists, a real 150 MB ceiling, feedback form and database agreement |
 | [1.0.0](#v100--first-public-release) | October 2026 | First public release | One-click subject ZIPs, automatic subject detection, smart filenames, instant quick filter |
+
+---
+
+## v2.0.6 — Subject heading + truthful download status
+
+**Released:** 20 December 2026
+
+**Download:** [superk-2.0.6.zip](official/releases/superk-2.0.6.zip)
+**GitHub release:** [SuperK v2.0.6](https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.6)
+
+A state and recovery repair after v2.0.5. File detection, ZIP contents, naming and limits are unchanged.
+
+### Fixed
+
+- **No borrowed 27 on the classroom list.** The live classroom opens on its subject list. The dock now shows **Choose a subject · 7 subjects** (no file-count badge, no `Download all`) instead of guessing the first subject (Linear Algebra, 27 files). After choosing Linear Algebra it shows **Linear Algebra-03019102BS01-AIML20 · 27 files**; other subjects show their own exact downloadable-file counts (for example PSOSM 18, ICT Workshop 19, 2ACIS 31). Returning to the list clears the selection again.
+- **The subject heading never turns into a job error.** Job progress, completion, failure and retry controls now sit in a separate download-status banner below the heading instead of replacing the subject name and count. Active jobs can still be cancelled, completed ZIPs still offer Show folder, successful banners auto-hide after 8 s, and partial failures keep Retry failed and Dismiss. A finished or failed job from another subject no longer follows the student when they switch subjects.
+- **Completed downloads are no longer reported as failed after a restart.** Many-file jobs persist a per-file tracking map (`pu_job_downloads`: item, Chrome download id, status, error). If the service worker or browser restarts, startup reconciliation asks Chrome for each download's real state: completed files count as done, still-downloading files are re-attached and finalised when Chrome finishes, and only genuinely interrupted or never-started files appear under Retry failed. The old behaviour marked every active job `error/interrupted` from its timestamp alone, which produced "Failed: The download failed" in the dock and popup even though the files had downloaded. Legacy jobs without a tracking map are ended once with a clear "check your Downloads folder" message instead of staying stuck.
+- **Popup follows the same rules.** With no subject open, the popup shows `—` and "Pick a subject below" rather than defaulting to the first subject's 27 files; choosing a chip shows that subject's exact count and files. Progress, failure text and failure cards are scoped to the job's own subject (topic-ZIP names like `Subject_Topic` are matched back to their subject).
+- **Robustness.** Chrome download tracking also polls `chrome.downloads.search` every 2 s as a backup to `onChanged`; many-file jobs dispatch without waiting for the previous download request to resolve; cancelling a many job also asks Chrome to cancel in-flight downloads; ZIP jobs still building in the offscreen document are re-attached across a worker restart; the page scanner queues breadcrumb changes that arrive mid-scan instead of dropping them.
+
+### Verification
+
+- `npm test`: lint + **53 unit tests** + offscreen/router simulations + **28 Chromium E2E tests** pass.
+- `npm run test:legacy`: all pass.
+- Live check in an isolated copy of the student's Brave profile: the subject list shows no 27 badge and "Choose a subject · 7 subjects"; Linear Algebra shows its 27 files; a real three-file `PU_DOWNLOAD_MANY` job completed with Chrome state `complete`, tracking removed and all three history entries recorded.
+- Release ZIP: 30 entries, deterministic; SHA-256 in the site checksum and `temp/release-notes-v206.md`.
+
+See [document/update/SUPERK_v2.0.6_SUBJECT_AND_JOB_STATE.md](document/update/SUPERK_v2.0.6_SUBJECT_AND_JOB_STATE.md) for the full investigation and evidence.
 
 ---
 

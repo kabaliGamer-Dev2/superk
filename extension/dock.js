@@ -1,4 +1,4 @@
-/* dock.js — SuperK v2.0.5 floating classroom download dock.
+/* dock.js — SuperK v2.0.6 floating classroom download dock.
    Isolated world content script: Shadow DOM, bundled styles, no external CSS
    or fonts, never edits LMS DOM, and ignores synthetic events. */
 (function () {
@@ -206,6 +206,11 @@
     .failure-name{font-weight:600;overflow-wrap:anywhere}
     .failure-why{color:#7A3920;font-size:12px;overflow-wrap:anywhere}
     .failures-more{margin-top:4px;color:#6B4A38;font-size:12px}
+    .job-status{flex:none;margin-top:10px;padding:9px 11px;border:1px solid #D9D1BC;border-radius:12px;background:#FBF9F3;color:#2A2529;font-size:12.5px;line-height:1.4;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+    .job-status.active{background:#F3F0E7}
+    .job-status.error{background:#FFF4EC;border-color:#D2B59A;color:#5D2F1C}
+    .job-status .job-line{flex:1 1 190px;min-width:0;font-weight:600;overflow-wrap:anywhere}
+    .job-status .pill{padding:5px 10px;font-size:12px}
     .scanning .signal{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2A2529;margin-right:6px;animation:sk-pulse 1s infinite alternate}
     @keyframes sk-pulse{from{opacity:.25}to{opacity:1}}
     .note-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#B07A1E;margin-right:6px}
@@ -258,18 +263,37 @@
     return /^\/classrooms\/[a-f0-9]{16,}/i.test(location.pathname);
   }
 
-  function pageSubjectName() {
+  function pageCrumbs() {
     try {
       const nav = document.querySelector('nav[aria-label="Breadcrumb"]');
-      if (!nav) return "";
-      const bits = [...nav.querySelectorAll('button, [aria-current="page"]')]
+      if (!nav) return null;
+      return [...nav.querySelectorAll('button, [aria-current="page"]')]
         .map(function (b) { return b.textContent.replace(/\s+/g, " ").trim(); })
         .filter(Boolean);
-      if (!bits.length) return "";
-      if (bits.length === 1) return /^subjects$/i.test(bits[0]) ? "" : bits[0];
-      if (/^subjects$/i.test(bits[0])) return bits[1] || "";
-      return bits[bits.length - 1] || "";
-    } catch (e) { return ""; }
+    } catch (e) { return null; }
+  }
+
+  function pageSubjectName() {
+    const bits = pageCrumbs();
+    if (!bits || !bits.length) return "";
+    if (bits.length === 1) return /^subjects$/i.test(bits[0]) ? "" : bits[0];
+    if (/^subjects$/i.test(bits[0])) return bits[1] || "";
+    return bits[bits.length - 1] || "";
+  }
+
+  /* known: the page has a readable breadcrumb. onList: the breadcrumb shows
+     the classroom's subject list, where no single subject is open yet. The
+     live LMS keeps subject selection in React state, so the breadcrumb is the
+     only reliable signal that the student moved between subjects. */
+  function pageSubjectState() {
+    const bits = pageCrumbs();
+    if (!bits || !bits.length) return { known: false, onList: false, label: "" };
+    if (bits.length === 1 && /^subjects$/i.test(bits[0])) return { known: true, onList: true, label: "" };
+    if (/^subjects$/i.test(bits[0])) {
+      const label = bits[1] || "";
+      return { known: true, onList: !label, label: label };
+    }
+    return { known: true, onList: false, label: bits[bits.length - 1] || "" };
   }
 
   function matchingSubject(subjects, candidate) {
@@ -288,16 +312,31 @@
     });
   }
 
+  function subjectNames() {
+    const list = [];
+    for (const it of activeItems()) if (!list.includes(it.subject)) list.push(it.subject);
+    return list;
+  }
+
   function currentSubject() {
     const all = activeItems();
     const subjects = [];
     for (const it of all) if (!subjects.includes(it.subject)) subjects.push(it.subject);
+    const page = pageSubjectState();
     let chosen = null;
-    const fromPage = matchingSubject(subjects, pageSubjectName());
-    if (fromPage) chosen = fromPage;
-    else if (state.current && subjects.includes(state.current)) chosen = state.current;
-    else if (state.activeSubject && subjects.includes(state.activeSubject)) chosen = state.activeSubject;
-    else chosen = subjects[0] || null;
+    if (page.known) {
+      if (page.onList) {
+        chosen = null;
+      } else if (page.label) {
+        chosen = matchingSubject(subjects, page.label) || page.label;
+      }
+    } else if (state.current && subjects.includes(state.current)) {
+      chosen = state.current;
+    } else if (state.activeSubject && subjects.includes(state.activeSubject)) {
+      chosen = state.activeSubject;
+    } else {
+      chosen = subjects[0] || null;
+    }
     state.activeSubject = chosen;
     return chosen;
   }
@@ -320,11 +359,24 @@
   function hasRetryableFailure(job) {
     return !!(job && state.jobItems && state.jobItems.jobId === job.id && Number(state.jobItems.failedCount) > 0);
   }
+  function jobRelevant(job) {
+    if (!job) return false;
+    if (isJobActive(job)) return true;
+    const subject = currentSubject();
+    if (!subject) return false;
+    if (!job.subject || job.subject === subject) return true;
+    if (job.subject.indexOf(subject + "_") !== 0) return false;
+    // Topic ZIP jobs are named "<subject>_<topic>". Make sure a longer
+    // subject name in this classroom is not the real owner.
+    return !subjectNames().some(function (name) {
+      return name.length > subject.length && job.subject.indexOf(name + "_") === 0;
+    });
+  }
   function failedFileName(f) {
     return String((f && (f.display || f.name || f.title || (f.item && (f.item.display || f.item.title)))) || "File");
   }
   function failureBox(job) {
-    if (!hasRetryableFailure(job) || isJobActive(job)) return null;
+    if (!hasRetryableFailure(job) || isJobActive(job) || !jobRelevant(job) || state.hideJobId === job.id) return null;
     const count = Number(state.jobItems.failedCount) || 0;
     const items = Array.isArray(state.jobItems.items) ? state.jobItems.items : [];
     const box = el("section", "failures");
@@ -342,13 +394,6 @@
     if (count > items.length) box.append(el("div", "failures-more", `and ${count - items.length} more`));
     return box;
   }
-  function visibleJob() {
-    const j = state.job;
-    if (!j) return null;
-    if (state.hideJobId === j.id) return null;
-    return j;
-  }
-
   function formatBytes(n) {
     const v = Number(n) || 0;
     if (v >= 1024 * 1024) return (v / 1024 / 1024).toFixed(1) + " MB";
@@ -363,8 +408,19 @@
     if (reason === "save") return "Chrome could not save the ZIP";
     if (reason === "cancelled") return "Cancelled";
     if (reason === "busy") return "A download is already running";
+    if (reason === "interrupted") return "Download was interrupted when the browser or extension restarted";
     if (reason === "generate" || reason === "lib") return "The ZIP could not be generated";
-    return "The download failed";
+    return "The download could not be completed";
+  }
+
+  function jobErrorText(job) {
+    const raw = String((job && job.error) || "");
+    if (job.reason === "interrupted") {
+      return raw ? "Download was interrupted: " + raw : "Download was interrupted when the browser or extension restarted";
+    }
+    const base = reasonText(job.reason);
+    if (!raw) return base;
+    return base + " — " + core.failureReasonText({ error: raw });
   }
 
   function jobText(job) {
@@ -381,8 +437,34 @@
       return `Completed ${job.ok || 0}/${job.total || 0} file(s)` + (job.fail ? ` — ${job.fail} failed` : "");
     }
     if (job.phase === "cancelled") return "Job cancelled. No partial ZIP was saved.";
-    if (job.phase === "error") return "Failed: " + reasonText(job.reason);
+    if (job.phase === "error") return "Failed: " + jobErrorText(job);
     return "";
+  }
+
+  function jobBanner(job) {
+    if (!job || !jobRelevant(job)) return null;
+    const active = isJobActive(job);
+    if (!active && state.hideJobId === job.id) return null;
+    const bad = job.phase === "error" || job.phase === "cancelled";
+    const box = el("section", "job-status" + (active ? " active" : "") + (bad ? " error" : ""));
+    box.setAttribute("role", "status");
+    box.setAttribute("aria-label", "Download status");
+    box.dataset.jobId = job.id || "";
+    box.dataset.phase = job.phase || "";
+    box.append(el("span", "job-line", jobText(job)));
+    if (active) {
+      box.append(click(el("button", "pill", "Cancel"), function () { void send({ type: "PU_CANCEL_JOB" }); }));
+    }
+    if (!active && job.phase === "done" && job.downloadId && job.kind === "zip") {
+      box.append(click(el("button", "pill", "Show folder"), showFolder));
+    }
+    if (!active && hasRetryableFailure(job)) {
+      box.append(click(el("button", "pill", "Retry failed"), retryFailed));
+    }
+    if (!active) {
+      box.append(click(el("button", "pill", "Dismiss"), function () { state.hideJobId = job.id; scheduleRender(); }));
+    }
+    return box;
   }
 
   function jobPercent(job) {
@@ -413,7 +495,7 @@
   }
 
   async function startZip(items, subject) {
-    if (isJobActive(visibleJob())) return;
+    if (isJobActive(state.job)) return;
     state.notice = "";
     try {
       const r = await send({ type: "PU_DOWNLOAD_ZIP", items: items, subject: subject, source: "dock" });
@@ -430,7 +512,7 @@
   }
 
   async function startMany(items) {
-    if (isJobActive(visibleJob())) return;
+    if (isJobActive(state.job)) return;
     state.notice = "";
     try {
       const r = await send({ type: "PU_DOWNLOAD_MANY", items: items, source: "dock" });
@@ -487,58 +569,64 @@
   function addHead(parent, compact) {
     const bar = el("div", compact ? "bar" : "title-row");
     bar.append(el("span", "brand", "◈ SuperK"));
-    const job = visibleJob();
     const items = subjectItems();
-    if (job && isJobActive(job)) {
-      const txt = el("span", "subject", jobText(job));
-      const count = el("span", "count", `${job.done || 0}/${job.total || 0}`);
-      const cancel = click(el("button", "pill", "Cancel"), function () { void send({ type: "PU_CANCEL_JOB" }); });
-      bar.append(txt, count, cancel);
-      return bar;
-    }
-    if (job && job.phase === "done") {
-      bar.append(el("span", "subject", jobText(job)));
-      if (job.downloadId && job.kind === "zip") bar.append(click(el("button", "pill", "Show folder"), showFolder));
-      if (hasRetryableFailure(job)) bar.append(click(el("button", "pill", "Retry failed"), retryFailed));
-      return bar;
-    }
-    if (job && (job.phase === "error" || job.phase === "cancelled")) {
-      bar.append(el("span", "subject", jobText(job)));
-      if (hasRetryableFailure(job)) bar.append(click(el("button", "pill", "Retry failed"), retryFailed));
-      bar.append(click(el("button", "pill", "Download all"), function () { void startZip(subjectItems(), currentSubject() || "Subject"); }));
-      return bar;
+    const subject = currentSubject();
+    const page = pageSubjectState();
+    const busy = isJobActive(state.job);
+    function addRescan() {
+      bar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
     }
     if (state.noAuth) {
       bar.append(el("span", "subject", "Sign in to the portal, then Rescan"));
-      bar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
+      addRescan();
       return bar;
     }
     if (state.protocol !== core.PU_PROTOCOL_VERSION && state.items.length) {
       bar.append(el("span", "subject", "Press Ctrl+Shift+R to reconnect SuperK"));
       return bar;
     }
-    if (!items.length) {
-      const subjectLabel = pageSubjectName() || state.current || "";
-      if (state.scannedAt) {
-        if (subjectLabel) {
-          bar.append(el("span", "subject", subjectLabel));
-          bar.append(el("span", "count", "0 files"));
-        } else bar.append(el("span", "subject", "No files found yet"));
-        bar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
-      } else {
-        bar.classList.add("scanning");
-        const sub = el("span", "subject"); sub.append(el("span", "signal"), document.createTextNode(subjectLabel ? `${subjectLabel} — scanning classroom…` : "Scanning classroom…"));
-        bar.append(sub);
-      }
+    if (!state.scannedAt && !state.items.length) {
+      bar.classList.add("scanning");
+      const sub = el("span", "subject");
+      const label = subject || "";
+      sub.append(el("span", "signal"), document.createTextNode(label ? `${label} — scanning classroom…` : "Scanning classroom…"));
+      bar.append(sub);
       return bar;
     }
-    const subject = currentSubject() || "Classroom";
+    if (!subject) {
+      const subjects = subjectNames();
+      if (page.known && page.onList && subjects.length) {
+        // The live classroom opens on its subject list. Nothing is selected
+        // yet, so never borrow the first subject's name or file count.
+        bar.append(el("span", "subject", "Choose a subject"));
+        bar.append(el("span", "count", `${subjects.length} subject${subjects.length === 1 ? "" : "s"}`));
+        return bar;
+      }
+      if (page.known && page.onList) {
+        bar.append(el("span", "subject", "No downloadable files found"));
+        bar.append(el("span", "count", "0 files"));
+        addRescan();
+        return bar;
+      }
+      bar.append(el("span", "subject", "No files found yet"));
+      addRescan();
+      return bar;
+    }
     const subjEl = el("span", "subject", subject);
     subjEl.title = subject;
     if (state.fallback) { const d = el("span", "note-dot"); subjEl.prepend(d); }
+    bar.append(subjEl);
+    if (!items.length) {
+      bar.append(el("span", "count", "0 files"));
+      addRescan();
+      return bar;
+    }
     const count = el("span", "count", state.fallback ? `Viewer cache · ${items.length} files` : `${items.length} files`);
     const download = click(el("button", "pill ink", "Download all"), function () { void startZip(subjectItems(), currentSubject() || "Subject"); });
-    bar.append(subjEl, count, download);
+    download.type = "button";
+    download.disabled = busy;
+    download.title = busy ? "A download is already running" : `Download all ${items.length} files in ${subject}`;
+    bar.append(count, download);
     return bar;
   }
 
@@ -557,8 +645,11 @@
     toggle.setAttribute("aria-label", "Expand SuperK download dock");
     toggle.setAttribute("aria-expanded", "false");
     toggle.setAttribute("aria-describedby", "superk-fab-status");
-    const count = subjectItems().length;
-    toggle.title = count ? `SuperK — ${count} file${count === 1 ? "" : "s"}` : "Open SuperK";
+    const subject = currentSubject();
+    const count = subject ? subjectItems().length : 0;
+    toggle.title = subject
+      ? (count ? `SuperK — ${subject}: ${count} file${count === 1 ? "" : "s"}` : `SuperK — ${subject}: no downloadable files`)
+      : "SuperK — open to choose a subject";
     const mark = el("span", "fab-mark", "K");
     mark.setAttribute("aria-hidden", "true");
     toggle.append(mark);
@@ -568,11 +659,27 @@
       toggle.append(badge);
     }
     const status = el("span", "sr-only",
-      count ? `${count} file${count === 1 ? "" : "s"} available. Expand SuperK download dock.` : "Expand SuperK download dock.");
+      subject
+        ? (count ? `${count} file${count === 1 ? "" : "s"} in ${subject}. Expand SuperK download dock.` : `${subject}: no downloadable files. Expand SuperK download dock.`)
+        : "No subject selected. Expand SuperK download dock.");
     status.id = "superk-fab-status";
     toggle.append(status);
     wrap.append(toggle);
     return wrap;
+  }
+
+  function appendProgress(panel, job) {
+    if (!job) return;
+    if ((job.phase === "save" && job.kind === "zip") || job.phase === "zip") {
+      const p = el("div", "progress"); const span = el("span"); span.style.width = jobPercent(job) + "%"; p.append(span);
+      p.setAttribute("role", "progressbar"); p.setAttribute("aria-valuemin", "0"); p.setAttribute("aria-valuemax", "100"); p.setAttribute("aria-valuenow", String(jobPercent(job)));
+      panel.append(p);
+    }
+    if (job.kind === "many" && isJobActive(job)) {
+      const p = el("div", "progress"); const span = el("span"); span.style.width = jobPercent(job) + "%"; p.append(span);
+      p.setAttribute("role", "progressbar"); p.setAttribute("aria-valuemin", "0"); p.setAttribute("aria-valuemax", "100"); p.setAttribute("aria-valuenow", String(jobPercent(job)));
+      panel.append(p);
+    }
   }
 
   function renderExpanded(panel) {
@@ -587,6 +694,34 @@
     panel.append(head);
 
     const body = el("div", "pad");
+    const subject = currentSubject();
+    const page = pageSubjectState();
+    const busy = isJobActive(state.job);
+    const job = state.job;
+
+    if (state.notice) body.append(el("div", "notice", state.notice));
+    if (state.fallback && state.error) {
+      body.append(el("div", "notice error", `Could not load the full subject list: ${core.failureReasonText({ error: state.error })}. Showing files already seen on this page.`));
+    }
+    const banner = jobBanner(job);
+    if (banner) body.append(banner);
+
+    // The classroom's subject list: no subject has been chosen yet, so show
+    // a neutral prompt instead of guessing the first subject's files.
+    if (!subject) {
+      const toolbar = el("div", "toolbar");
+      toolbar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
+      body.append(toolbar);
+      let message = "Choose a subject in the classroom to see its files and download them.";
+      if (!state.items.length && !state.scannedAt) message = "Scanning classroom files…";
+      else if (!state.items.length && !(page.known && page.onList)) message = "No downloadable files found in this classroom yet.";
+      body.append(el("div", "empty", message));
+      body.append(el("span", "fine", "Independent student tool · Personal study use"));
+      panel.append(body);
+      appendProgress(panel, job);
+      return panel;
+    }
+
     const toolbar = el("div", "toolbar");
     const search = el("label", "search");
     const input = document.createElement("input");
@@ -601,7 +736,6 @@
     toolbar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
 
     const items = visibleItems();
-    const busy = isJobActive(visibleJob());
     const selectAll = click(el("button", "pill", "Select all"), function () {
       for (const it of items) state.selection.add(it.url);
       render();
@@ -618,15 +752,12 @@
     clearSel.title = "Clear selection";
     toolbar.append(clearSel);
     body.append(toolbar);
-    if (state.notice) body.append(el("div", "notice", state.notice));
-    if (state.fallback && state.error) {
-      body.append(el("div", "notice error", `Could not load the full subject list: ${core.failureReasonText({ error: state.error })}. Showing files already seen on this page.`));
-    }
-    const failedBox = failureBox(state.job);
+
+    const failedBox = failureBox(job);
 
     if (!state.items.length) {
       if (failedBox) body.append(failedBox);
-      body.append(el("div", "empty", state.protocol !== core.PU_PROTOCOL_VERSION && state.items.length ? "Press Ctrl+Shift+R (hard refresh) to reconnect SuperK." : "No files found in this classroom yet."));
+      body.append(el("div", "empty", "No files found in this subject yet."));
     } else if (!items.length) {
       if (failedBox) body.append(failedBox);
       body.append(el("div", "empty", "No files match this search."));
@@ -675,14 +806,14 @@
             if (ev.target.checked) state.selection.add(it.url); else state.selection.delete(it.url);
             updateSelectionText();
           });
-      cb.setAttribute("aria-label", "Select " + (it.display || it.title || "file"));
+          cb.setAttribute("aria-label", "Select " + (it.display || it.title || "file"));
           const rt = el("span", "rt", it.display || it.title || "Document");
           rt.title = it.display || it.title || "Document";
           try { if (schema.hasHistory(state.history, it.url)) rt.append(el("span", "downloaded", "downloaded")); } catch (e) { /* ignore */ }
           const dl = click(el("button", "row-dl"), function () { void startMany([it]); });
           dl.append(svgIcon("download"));
           dl.disabled = busy;
-      dl.setAttribute("aria-label", "Download " + (it.display || it.title || "file"));
+          dl.setAttribute("aria-label", "Download " + (it.display || it.title || "file"));
           dl.title = "Download this file";
           row.append(cb, rt, dl);
           rows.append(row);
@@ -699,23 +830,14 @@
       const picked = subjectItems().filter(function (it) { return state.selection.has(it.url); });
       if (picked.length) void startMany(picked);
     });
+    dlSel.type = "button";
     dlSel.id = "dock-download-selected";
     foot.append(dlSel);
     body.append(foot);
     body.append(el("span", "fine", "Independent student tool · Personal study use"));
     panel.append(body);
 
-    const job = visibleJob();
-    if (job && job.phase === "save" && job.kind === "zip" || job && job.phase === "zip") {
-      const p = el("div", "progress"); const span = el("span"); span.style.width = jobPercent(job) + "%"; p.append(span);
-      p.setAttribute("role", "progressbar"); p.setAttribute("aria-valuemin", "0"); p.setAttribute("aria-valuemax", "100"); p.setAttribute("aria-valuenow", String(jobPercent(job)));
-      panel.append(p);
-    }
-    if (job && job.kind === "many" && isJobActive(job)) {
-      const p = el("div", "progress"); const span = el("span"); span.style.width = jobPercent(job) + "%"; p.append(span);
-      p.setAttribute("role", "progressbar"); p.setAttribute("aria-valuemin", "0"); p.setAttribute("aria-valuemax", "100"); p.setAttribute("aria-valuenow", String(jobPercent(job)));
-      panel.append(p);
-    }
+    appendProgress(panel, job);
     return panel;
   }
 
@@ -760,7 +882,7 @@
       const sel = shadow.querySelector(".foot .sel");
       if (sel) sel.textContent = `${state.selection.size} selected`;
       const btn = shadow.querySelector("#dock-download-selected");
-      if (btn) btn.disabled = state.selection.size === 0 || isJobActive(visibleJob());
+      if (btn) btn.disabled = state.selection.size === 0 || isJobActive(state.job);
     } catch (e) { /* ignore */ }
   }
 
@@ -827,11 +949,16 @@
       const got = await chrome.storage.local.get(["pu_job", "pu_job_items"]);
       state.job = got.pu_job || null;
       state.jobItems = got.pu_job_items || null;
-      const activeKey = (currentSubject() || "") + "|" + (state.room || "");
+      // Include whether files have arrived yet: on a fresh classroom the dock
+      // can mount while the page breadcrumb is already known and the scan is
+      // still empty. The first real file list must initialise the selection
+      // for that subject instead of keeping the empty pre-scan selection.
+      const activeKey = (currentSubject() || "") + "|" + (state.room || "") + "|" + (state.items.length ? "files" : "none");
       if (state.lastSubjectKey !== activeKey) {
         state.selectionInitialized = false;
         state.lastSubjectKey = activeKey;
         state.collapsed.clear();
+        state.notice = "";
       }
       if (!state.selectionInitialized) {
         state.selection = new Set(subjectItems().map(function (it) { return it.url; }));
@@ -910,7 +1037,7 @@
     chrome.storage.onChanged.addListener(onStorage);
     try {
       if (chrome.storage.session && chrome.storage.session.remove) {
-        // v2.0.5 could hide the dock for the whole browser session with no
+    // Early releases could hide the dock for the whole browser session with no
         // visible way back. Ignore and clear that legacy flag on upgrade.
         chrome.storage.session.remove("pu_dock_dismissed", function () { /* ignore */ });
       }

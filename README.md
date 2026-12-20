@@ -3,7 +3,7 @@
 One-click study-file and ZIP downloads for Parul University elearning classrooms, plus its official website.
 
 **Live site:** https://superk-official.web.app · **Feedback:** https://superk-official.web.app/feedback.html
-**Current release:** v2.0.5 — see the [Update Log](UPDATE_LOG.md), the [web update log](https://superk-official.web.app/updates.html) or [GitHub releases](https://github.com/kabaliGamer-Dev2/superk/releases).
+**Current release:** v2.0.6 — see the [Update Log](UPDATE_LOG.md), the [web update log](https://superk-official.web.app/updates.html) or [GitHub releases](https://github.com/kabaliGamer-Dev2/superk/releases).
 
 ## What it does
 
@@ -15,11 +15,12 @@ After the LMS update removed direct download links, SuperK gives them back:
 - Classroom dock: compact bottom-right button, bottom-anchored on-screen panel, Close returns to the button; per-topic ZIPs, local ✓ history, cancel/retry and an options page
 - Dock recovery: portal-host bridge supports login/list → classroom SPA navigation; after install/update the background worker pings open classroom tabs and reloads a stale tab once so the floating dock never silently disappears
 - Clear failures: the dock and popup list each failed filename with `HTTP 403 — access denied`, `File was not fetched properly`, timeout or disk-space reasons; the subject heading follows SPA navigation and fallback files use the real subject name
+- Truthful subject and job state: on the classroom subject list the dock shows "Choose a subject" instead of the first subject's file count; the selected subject's name and exact downloadable-file count stay visible beside a separate job banner; restarted workers reconcile Chrome's real download states from a persisted per-file map so finished downloads are not reported as failed
 - 100% client-side — zero telemetry, session tokens never leave the browser
 
 ## Install (30 seconds)
 
-1. Download [`official/releases/superk-2.0.5.zip`](official/releases/superk-2.0.5.zip) and extract it
+1. Download [`official/releases/superk-2.0.6.zip`](official/releases/superk-2.0.6.zip) and extract it
 2. `chrome://extensions` → Developer mode ON → **Load unpacked** → pick the extracted folder that contains `manifest.json`
 3. Open any `elearning.paruluniversity.ac.in/classrooms/…/student` page → click the SuperK icon → **Download all**
 4. Already-open classroom tabs from an earlier update repair automatically; use **Ctrl+Shift+R** (hard refresh) on the tab as the fallback if one was missed.

@@ -17,6 +17,7 @@
     settings: "pu_settings",
     job: "pu_job",
     jobItems: "pu_job_items",
+    jobDownloads: "pu_job_downloads",
     zipResult: "pu_zip_result",
     history: "pu_history",
     sizes: "pu_sizes",

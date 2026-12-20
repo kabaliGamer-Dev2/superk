@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SuperK",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Bulk-download authorized Parul elearning study files as one ZIP. Independent student tool; not affiliated with the university.",
   "homepage_url": "https://superk-official.web.app",
   "minimum_chrome_version": "109",

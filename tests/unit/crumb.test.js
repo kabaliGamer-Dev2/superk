@@ -1,5 +1,5 @@
 // The live subject breadcrumb ends with a span[aria-current="page"], not a
-// button. This was a real scanner regression caught in the v2.0.5 live audit.
+// button. This was a real scanner regression caught in the v2.0.6 live audit.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");

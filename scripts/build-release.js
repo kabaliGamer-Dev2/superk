@@ -7,7 +7,7 @@ const JSZip = require(path.join(__dirname, "..", "extension", "lib", "jszip.min.
 
 const ROOT = path.resolve(__dirname, "..");
 const EXT = path.join(ROOT, "extension");
-const OUT = path.join(ROOT, "official", "releases", "superk-2.0.5.zip");
+const OUT = path.join(ROOT, "official", "releases", "superk-2.0.6.zip");
 // A fixed entry timestamp keeps repeated builds of the same source byte-identical.
 const ZIP_ENTRY_DATE = new Date(2026, 11, 19, 12, 0, 0);
 
@@ -46,7 +46,7 @@ const FILES = [
 
 async function main() {
   const manifest = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"), "utf8"));
-  if (manifest.version !== "2.0.5") throw new Error("manifest is not 2.0.5: " + manifest.version);
+  if (manifest.version !== "2.0.6") throw new Error("manifest is not 2.0.6: " + manifest.version);
   const missing = FILES.filter((f) => !fs.existsSync(path.join(EXT, f)));
   if (missing.length) throw new Error("missing runtime files: " + missing.join(", "));
   const zip = new JSZip();

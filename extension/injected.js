@@ -142,6 +142,7 @@
   }
 
   let busy = false;
+  let pendingScan = false;
   // Component-name resolution: faculty often title every file "PPT" / "Assignments".
   // The real unit name lives in the file-URL slug (…-unit-1.pdf). Prefer it when
   // the API title is generic, and number the leftovers so names stay unique.
@@ -206,7 +207,10 @@
   }
 
   async function scan() {
-    if (busy) return;
+    // A breadcrumb/route change can arrive while the API request for the
+    // previous scan is still in flight. Remember it and run once more with a
+    // fresh breadcrumb instead of dropping the navigation entirely.
+    if (busy) { pendingScan = true; return; }
     busy = true;
     try {
     const cid = classroomId();
@@ -265,6 +269,10 @@
     }
   } finally {
     busy = false;
+    if (pendingScan) {
+      pendingScan = false;
+      setTimeout(scan, 0);
+    }
   }
   }
 

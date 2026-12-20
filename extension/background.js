@@ -311,14 +311,42 @@ function applyZipProgress(state, p) {
 
 /* ---------- download completion tracking (G-03) ---------- */
 
+function getDownloadItem(downloadId) {
+  return new Promise(function (resolve) {
+    let settled = false;
+    function done(item) {
+      if (settled) return;
+      settled = true;
+      resolve(item || null);
+    }
+    try {
+      const maybe = chrome.downloads.search({ id: downloadId }, function (items) {
+        void chrome.runtime.lastError;
+        done(items && items[0]);
+      });
+      if (maybe && typeof maybe.then === "function") {
+        maybe.then(function (items) { done(items && items[0]); }).catch(function () { done(null); });
+      }
+    } catch (e) {
+      done(null);
+    }
+  });
+}
+
+/* Track one Chrome download until it reaches a terminal state. Besides
+   downloads.onChanged, a light poll is kept as a safety net: a service worker
+   that was asleep or an event Chrome coalesced must never leave a finished
+   file counted as "downloading" forever. */
 function waitForDownloadCompletion(downloadId, timeoutMs) {
   return new Promise(function (resolve) {
     let settled = false;
     let timer = null;
+    let poll = null;
     function finish(result) {
       if (settled) return;
       settled = true;
       if (timer) clearTimeout(timer);
+      if (poll) clearInterval(poll);
       try {
         if (chrome.downloads.onChanged && typeof chrome.downloads.onChanged.removeListener === "function") {
           chrome.downloads.onChanged.removeListener(onChanged);
@@ -331,26 +359,37 @@ function waitForDownloadCompletion(downloadId, timeoutMs) {
       if (item.state === "complete") finish({ state: "complete" });
       else if (item.state === "interrupted") finish({ state: "interrupted", error: item.error || "interrupted" });
     }
+    function query() {
+      if (settled) return;
+      try {
+        const maybe = chrome.downloads.search({ id: downloadId }, function (items) {
+          void chrome.runtime.lastError;
+          check(items && items[0]);
+        });
+        if (maybe && typeof maybe.then === "function") {
+          maybe.then(function (items) { check(items && items[0]); }).catch(function () {});
+        }
+      } catch (e) {
+        /* onChanged may still deliver completion in real Chrome */
+      }
+    }
     function onChanged(delta) {
       if (!delta || delta.id !== downloadId) return;
       if (delta.state && delta.state.current === "complete") finish({ state: "complete" });
       else if (delta.state && delta.state.current === "interrupted") finish({ state: "interrupted", error: (delta.error && delta.error.current) || "interrupted" });
+      else if (delta.error && delta.error.current) query();
     }
     try {
       if (chrome.downloads.onChanged) chrome.downloads.onChanged.addListener(onChanged);
     } catch (e) { /* ignored */ }
-    timer = setTimeout(function () { finish({ state: "timeout" }); }, timeoutMs || DOWNLOAD_TIMEOUT);
+    timer = setTimeout(function () {
+      query();
+      finish({ state: "timeout" });
+    }, timeoutMs || DOWNLOAD_TIMEOUT);
+    poll = setInterval(query, 2000);
     if (timer && typeof timer.unref === "function") timer.unref();
-    try {
-      const maybe = chrome.downloads.search({ id: downloadId }, function (items) {
-        check(items && items[0]);
-      });
-      if (maybe && typeof maybe.then === "function") {
-        maybe.then(function (items) { check(items && items[0]); }).catch(function () {});
-      }
-    } catch (e) {
-      /* onChanged may still deliver completion in real Chrome */
-    }
+    if (poll && typeof poll.unref === "function") poll.unref();
+    query();
   });
 }
 
@@ -578,6 +617,11 @@ async function runZipJob(state, items, settings) {
 async function finalizeJob(state, result, items) {
   const job = state.job;
   if (state.writeTimer) { clearTimeout(state.writeTimer); state.writeTimer = null; }
+  if (state.tracker) {
+    try { state.tracker.close(); } catch (e) { /* ignore */ }
+    state.tracker = null;
+  }
+  if (state.pendings) state.pendings.clear();
 
   if (job.kind === "zip") {
     if (result.ok) {
@@ -625,6 +669,7 @@ async function finalizeJob(state, result, items) {
   job.updatedAt = Date.now();
   await writeJobNow(state);
   try { await chrome.storage.local.remove("pu_zip_result"); } catch (e) { /* ignore */ }
+  try { await chrome.storage.local.remove("pu_job_downloads"); } catch (e) { /* ignore */ }
   if (activeJob === state) activeJob = null;
   if (job.kind === "zip") {
     try {
@@ -665,6 +710,7 @@ async function handleDownloadZip(message) {
   const state = makeJobState(job);
   activeJob = state;
   await writeJobNow(state);
+  await storeLocal({ pu_job_downloads: { jobId: job.id, kind: "zip", subject: subject, total: items.length, items: items } });
 
   let result;
   try {
@@ -682,83 +728,116 @@ async function appendManyHistory(records) {
   if (okItems.length) await appendHistory(okItems);
 }
 
-async function runManyJob(state, items, settings) {
+/* ---------- many-file job tracking + restart recovery ---------- */
+
+/* The per-file download map is persisted while a job runs so a restarted
+   service worker can ask Chrome what really happened to every file instead
+   of declaring the whole job failed. */
+function makeJobTracker(state, items, records) {
+  let timer = null;
+  let lastWriteAt = 0;
+  let closed = false;
+  const WRITE_GAP = 200;
+  function snapshot() {
+    return {
+      jobId: state.job.id,
+      kind: state.kind,
+      subject: state.job.subject || "",
+      total: items.length,
+      records: records.map(function (r) {
+        return {
+          index: r.index,
+          url: r.url,
+          item: r.item,
+          downloadId: r.downloadId == null ? null : r.downloadId,
+          status: r.status,
+          error: r.error || ""
+        };
+      })
+    };
+  }
+  function flush() {
+    timer = null;
+    if (closed) return;
+    lastWriteAt = Date.now();
+    storeLocal({ pu_job_downloads: snapshot() }).catch(function () {});
+  }
+  return {
+    save: function (force) {
+      if (closed) return;
+      if (force) {
+        if (timer) { clearTimeout(timer); timer = null; }
+        flush();
+        return;
+      }
+      const wait = WRITE_GAP - (Date.now() - lastWriteAt);
+      if (wait <= 0) {
+        if (timer) { clearTimeout(timer); timer = null; }
+        flush();
+      } else if (!timer) {
+        timer = setTimeout(flush, wait);
+        if (timer && typeof timer.unref === "function") timer.unref();
+      }
+    },
+    close: function () {
+      closed = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+    }
+  };
+}
+
+function syncManyCounts(state, records) {
   const job = state.job;
   let accepted = 0, completed = 0, interrupted = 0, rejected = 0;
-  const records = items.map(function (it, index) {
-    return { index: index, url: it.url, name: it.display || it.title || "Document", status: "pending", downloadId: null, error: "", item: it };
-  });
-  function sync() {
-    job.accepted = accepted;
-    job.completed = completed;
-    job.interrupted = interrupted;
-    job.rejected = rejected;
-    job.downloading = Math.max(0, accepted - completed - interrupted);
-    job.ok = completed;
-    job.fail = interrupted + rejected;
-    job.done = completed + interrupted + rejected;
-    job.updatedAt = Date.now();
-  }
-  const inFlight = [];
-  let backoff = 0;
-  for (let i = 0; i < items.length; i++) {
-    if (state.cancelRequested) break;
-    if (i > 0 && (settings.dispatchGapMs > 0 || backoff > 0)) {
-      await new Promise(function (r) { setTimeout(r, settings.dispatchGapMs + backoff); });
-      if (state.cancelRequested) break;
-    }
-    const it = items[i];
-    const leaf = core.planZipEntries([it])[0].zipFileName;
-    let filename = "Parul/" + core.sanitize(it.subject) + "_" + core.sanitize(it.topic) + "_" + leaf;
-    if (filename.length > 200) {
-      const dot = filename.lastIndexOf(".");
-      const ext = dot >= 0 ? filename.slice(dot) : "";
-      filename = filename.slice(0, 200 - ext.length) + ext;
-    }
-    try {
-      const id = await chrome.downloads.download({ url: it.url, filename: filename.slice(0, 200), saveAs: false, conflictAction: "uniquify" });
-      accepted++;
-      records[i].status = "accepted";
-      records[i].downloadId = id;
-      sync();
-      queueJobWrite(state, false);
-      broadcastManyProgress(state);
-      backoff = 0;
-      const record = records[i];
-      const tracked = waitForDownloadCompletion(id, DOWNLOAD_TIMEOUT).then(function (completion) {
-        if (completion.state === "complete") {
-          completed++;
-          record.status = "complete";
-          record.error = "";
-        } else {
-          interrupted++;
-          record.status = "failed";
-          record.error = completion.state === "timeout" ? "download timed out" : (completion.error || "interrupted");
-        }
-        sync();
-        queueJobWrite(state, false);
-        broadcastManyProgress(state);
-      });
-      inFlight.push(tracked);
-    } catch (e) {
-      rejected++;
-      records[i].status = "failed";
-      records[i].error = core.cleanError(e);
-      sync();
-      backoff = Math.min(1000, backoff ? backoff * 2 : 250);
-      queueJobWrite(state, false);
-      broadcastManyProgress(state);
+  for (const r of records) {
+    if (!r) continue;
+    if (r.status === "complete") { accepted++; completed++; }
+    else if (r.status === "accepted") { accepted++; }
+    else if (r.status === "failed") {
+      if (r.downloadId != null) { accepted++; interrupted++; }
+      else rejected++;
     }
   }
+  job.accepted = accepted;
+  job.completed = completed;
+  job.interrupted = interrupted;
+  job.rejected = rejected;
+  job.downloading = Math.max(0, accepted - completed - interrupted);
+  job.ok = completed;
+  job.fail = interrupted + rejected;
+  job.done = completed + interrupted + rejected;
+  job.updatedAt = Date.now();
+  return { accepted: accepted, completed: completed, interrupted: interrupted, rejected: rejected };
+}
 
-  if (state.cancelRequested) {
-    sync();
-  } else if (inFlight.length) {
-    const all = Promise.allSettled(inFlight);
-    await Promise.race([all, state.cancelPromise]);
-  }
-  sync();
-  const failedRecords = records.filter(function (r) { return r.status === "failed"; });
+function trackManyRecord(state, records, record) {
+  const id = record.downloadId;
+  if (id == null) return Promise.resolve();
+  if (!state.pendings) state.pendings = new Map();
+  if (state.pendings.has(id)) return state.pendings.get(id);
+  const promise = waitForDownloadCompletion(id, DOWNLOAD_TIMEOUT).then(function (completion) {
+    state.pendings.delete(id);
+    if (record.status !== "accepted") return;
+    if (completion.state === "complete") {
+      record.status = "complete";
+      record.error = "";
+    } else {
+      record.status = "failed";
+      record.error = completion.state === "timeout" ? "download timed out" : (completion.error || "interrupted");
+    }
+    syncManyCounts(state, records);
+    queueJobWrite(state, false);
+    broadcastManyProgress(state);
+    if (state.tracker) state.tracker.save(false);
+  });
+  state.pendings.set(id, promise);
+  return promise;
+}
+
+async function finishManyJob(state, records, items) {
+  const job = state.job;
+  const counts = syncManyCounts(state, records);
+  const failedRecords = records.filter(function (r) { return r && r.status === "failed"; });
   await storeLocal({
     pu_job_items: {
       jobId: job.id, kind: "many", subject: job.subject, total: items.length,
@@ -771,22 +850,95 @@ async function runManyJob(state, items, settings) {
   await appendManyHistory(records);
   if (state.cancelRequested) {
     return {
-      ok: false, reason: "cancelled", completed: completed, interrupted: interrupted,
-      rejected: rejected, failed: interrupted + rejected, accepted: accepted,
+      ok: false, reason: "cancelled", completed: counts.completed, interrupted: counts.interrupted,
+      rejected: counts.rejected, failed: counts.interrupted + counts.rejected, accepted: counts.accepted,
       total: items.length, cancelled: true
     };
   }
-  if (completed === 0 && items.length > 0) {
+  if (counts.completed === 0 && items.length > 0) {
     return {
-      ok: false, reason: "all-failed", completed: 0, interrupted: interrupted,
-      rejected: rejected, failed: interrupted + rejected, accepted: accepted,
+      ok: false, reason: "all-failed", completed: 0, interrupted: counts.interrupted,
+      rejected: counts.rejected, failed: counts.interrupted + counts.rejected, accepted: counts.accepted,
       total: items.length, error: failedRecords[0] ? failedRecords[0].error : "all downloads failed"
     };
   }
   return {
-    ok: true, completed: completed, interrupted: interrupted, rejected: rejected,
-    failed: interrupted + rejected, accepted: accepted, total: items.length
+    ok: true, completed: counts.completed, interrupted: counts.interrupted, rejected: counts.rejected,
+    failed: counts.interrupted + counts.rejected, accepted: counts.accepted, total: items.length
   };
+}
+
+function manyDownloadFilename(it) {
+  const leaf = core.planZipEntries([it])[0].zipFileName;
+  let filename = "Parul/" + core.sanitize(it.subject) + "_" + core.sanitize(it.topic) + "_" + leaf;
+  if (filename.length > 200) {
+    const dot = filename.lastIndexOf(".");
+    const ext = dot >= 0 ? filename.slice(dot) : "";
+    filename = filename.slice(0, 200 - ext.length) + ext;
+  }
+  return filename.slice(0, 200);
+}
+
+async function runManyJob(state, items, settings) {
+  const records = items.map(function (it, index) {
+    return { index: index, url: it.url, item: it, status: "pending", downloadId: null, error: "" };
+  });
+  state.pendings = new Map();
+  state.tracker = makeJobTracker(state, items, records);
+  state.tracker.save(true);
+  const tracking = [];
+  const dispatchers = [];
+  const gap = Math.max(0, Number(settings.dispatchGapMs) || 0);
+
+  function dispatch(index) {
+    const record = records[index];
+    const it = record.item;
+    if (state.cancelRequested || record.status !== "pending") return Promise.resolve();
+    let request;
+    try {
+      request = chrome.downloads.download({
+        url: it.url, filename: manyDownloadFilename(it), saveAs: false, conflictAction: "uniquify"
+      });
+    } catch (e) {
+      request = Promise.reject(e);
+    }
+    return Promise.resolve(request).then(function (id) {
+      record.downloadId = id;
+      if (state.cancelRequested) {
+        record.status = "failed";
+        record.error = "USER_CANCELED";
+        try { if (typeof chrome.downloads.cancel === "function") Promise.resolve(chrome.downloads.cancel(id)).catch(function () {}); } catch (e) { /* ignore */ }
+      } else {
+        record.status = "accepted";
+      }
+      syncManyCounts(state, records);
+      queueJobWrite(state, false);
+      broadcastManyProgress(state);
+      state.tracker.save(false);
+      if (record.status === "accepted") tracking.push(trackManyRecord(state, records, record));
+    }).catch(function (e) {
+      record.status = "failed";
+      record.error = core.cleanError(e) || "Could not start download";
+      syncManyCounts(state, records);
+      queueJobWrite(state, false);
+      broadcastManyProgress(state);
+      state.tracker.save(false);
+    });
+  }
+
+  for (let i = 0; i < items.length; i++) {
+    if (state.cancelRequested) break;
+    if (i > 0 && gap > 0) {
+      await new Promise(function (r) { setTimeout(r, gap); });
+      if (state.cancelRequested) break;
+    }
+    dispatchers.push(dispatch(i));
+  }
+  await Promise.allSettled(dispatchers);
+  if (!state.cancelRequested) {
+    await Promise.race([Promise.allSettled(tracking), state.cancelPromise]);
+  }
+  return finishManyJob(state, records, items);
 }
 
 async function handleDownloadMany(message) {
@@ -822,49 +974,261 @@ function handleCancelJob() {
   if (state.kind === "zip") {
     try { Promise.resolve(chrome.runtime.sendMessage({ type: "PU_ZIP_CANCEL", jobId: state.job.id })).catch(function () {}); } catch (e) { /* ignore */ }
   }
+  if (state.kind === "many" && state.pendings) {
+    for (const id of Array.from(state.pendings.keys())) {
+      try {
+        if (typeof chrome.downloads.cancel === "function") Promise.resolve(chrome.downloads.cancel(id)).catch(function () {});
+      } catch (e) { /* ignore */ }
+    }
+  }
   if (state.cancelResolve) state.cancelResolve();
   return { ok: true, jobId: state.job.id };
 }
 
 /* ---------- startup reconciliation (G-05) ---------- */
 
+function clearJobTracking() {
+  try { return chrome.storage.local.remove(["pu_zip_result", "pu_job_downloads"]).catch(function () {}); }
+  catch (e) { return Promise.resolve(); }
+}
+
+async function failStoredJob(job, reason, error) {
+  job.phase = reason === "cancelled" ? "cancelled" : "error";
+  job.reason = reason;
+  job.error = error || null;
+  job.updatedAt = Date.now();
+  await storeLocal({ pu_job: job });
+  await clearJobTracking();
+}
+
+function queryOffscreenStatus() {
+  return new Promise(function (resolve) {
+    let settled = false;
+    let timer = null;
+    function done(value) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(value && typeof value === "object" ? value : null);
+    }
+    timer = setTimeout(function () { done(null); }, 1500);
+    if (timer && typeof timer.unref === "function") timer.unref();
+    try {
+      chrome.runtime.sendMessage({ type: "PU_ZIP_STATUS" }, function (response) {
+        void chrome.runtime.lastError;
+        done(response);
+      });
+    } catch (e) { done(null); }
+  });
+}
+
+function zipResultFromStorage(job, stored, downloadId) {
+  if (!stored.ok) {
+    return {
+      ok: false, reason: stored.reason || "error", error: stored.error || "",
+      fail: stored.failed == null ? (stored.fail || 0) : stored.failed,
+      total: stored.total, failedItems: stored.failedItems || []
+    };
+  }
+  return {
+    ok: true, zipped: stored.zipped || 0, failed: stored.failed || 0,
+    downloadId: downloadId, zipName: stored.zipName || job.zipName,
+    bytes: stored.bytes || 0, total: stored.total || job.total,
+    failedItems: stored.failedItems || []
+  };
+}
+
+function zipSaveFailure(job, stored, downloadId, completion) {
+  const message = completion.state === "interrupted"
+    ? (completion.error || "download interrupted")
+    : (completion.state === "timeout" ? "download timed out" : "download did not complete");
+  return {
+    ok: false, reason: "save", error: message,
+    zipped: (stored && stored.zipped) || 0, failed: (stored && stored.failed) || 0,
+    downloadId: downloadId, zipName: (stored && stored.zipName) || job.zipName,
+    failedItems: (stored && stored.failedItems) || []
+  };
+}
+
+async function resumeZipSave(state, downloadId, stored, items, total) {
+  let result;
+  try {
+    const completion = await waitForDownloadCompletion(downloadId, DOWNLOAD_TIMEOUT);
+    if (completion.state === "complete") {
+      result = zipResultFromStorage(state.job, stored || { ok: true, total: total }, downloadId);
+      if (!stored) result = Object.assign(result, { zipped: state.job.ok || total, failed: state.job.fail || 0 });
+    } else {
+      result = zipSaveFailure(state.job, stored, downloadId, completion);
+    }
+  } catch (e) {
+    result = { ok: false, reason: "error", error: core.cleanError(e) };
+  }
+  try { await finalizeJob(state, result, items); } catch (e) { /* never throw out of recovery */ }
+}
+
+async function recoverManyJob(job, tracking) {
+  const records = tracking.records.map(function (r, i) {
+    const item = r.item || { url: r.url || "", title: r.name || "File", display: r.name || "File", subject: job.subject || "", topic: "" };
+    return {
+      index: r.index == null ? i : r.index,
+      url: r.url || item.url || "",
+      item: item,
+      downloadId: r.downloadId == null ? null : r.downloadId,
+      status: r.status || "pending",
+      error: r.error || ""
+    };
+  });
+  const items = records.map(function (r) { return r.item; });
+  const state = makeJobState(job);
+  activeJob = state;
+  state.pendings = new Map();
+  state.tracker = makeJobTracker(state, items, records);
+  const acceptedRecords = records.filter(function (r) { return r.status === "accepted" && r.downloadId != null; });
+  const found = await Promise.all(acceptedRecords.map(function (r) { return getDownloadItem(r.downloadId); }));
+  acceptedRecords.forEach(function (r, i) {
+    const item = found[i];
+    if (!item) {
+      r.status = "failed";
+      r.error = "Chrome could not find this download";
+    } else if (item.state === "complete") {
+      r.status = "complete";
+      r.error = "";
+    } else if (item.state === "interrupted") {
+      r.status = "failed";
+      r.error = item.error || "interrupted";
+    }
+  });
+  for (const r of records) {
+    if (r.status === "pending") {
+      r.status = "failed";
+      r.error = "Download was not started";
+    } else if (r.status === "accepted" && r.downloadId == null) {
+      r.status = "failed";
+      r.error = "Download was not started";
+    }
+  }
+  syncManyCounts(state, records);
+  queueJobWrite(state, true);
+  state.tracker.save(true);
+  const waiters = [];
+  for (const r of records) if (r.status === "accepted") waiters.push(trackManyRecord(state, records, r));
+  if (!waiters.length) {
+    const result = await finishManyJob(state, records, items);
+    await finalizeJob(state, result, items);
+    return;
+  }
+  Promise.allSettled(waiters).then(function () {
+    return finishManyJob(state, records, items).then(function (result) {
+      return finalizeJob(state, result, items);
+    });
+  }).catch(function () { /* tracking itself never rejects */ });
+}
+
+async function recoverZipJob(job, result, tracking) {
+  const hasTracking = tracking && tracking.jobId === job.id && tracking.kind === "zip";
+  const items = hasTracking && Array.isArray(tracking.items) ? tracking.items : [];
+  const total = (hasTracking && tracking.total) || job.total || items.length;
+
+  if (result && result.jobId === job.id) {
+    const state = makeJobState(job);
+    if (!result.ok) {
+      activeJob = state;
+      await finalizeJob(state, {
+        ok: false, reason: result.reason || "error", error: result.error || "",
+        fail: result.failed == null ? (result.fail || 0) : result.failed,
+        total: result.total, failedItems: result.failedItems || []
+      }, items);
+      return;
+    }
+    if (!result.downloadId) {
+      activeJob = state;
+      await finalizeJob(state, { ok: false, reason: "save", error: "download id missing", zipped: result.zipped || 0, failed: result.failed || 0 }, items);
+      return;
+    }
+    activeJob = state;
+    const found = await getDownloadItem(result.downloadId);
+    if (found && found.state === "complete") {
+      await finalizeJob(state, zipResultFromStorage(job, Object.assign({ total: total }, result), result.downloadId), items);
+    } else if (found && found.state === "interrupted") {
+      await finalizeJob(state, zipSaveFailure(job, result, result.downloadId, { state: "interrupted", error: found.error || "download interrupted" }), items);
+    } else if (found) {
+      void resumeZipSave(state, result.downloadId, Object.assign({ total: total }, result), items, total);
+    } else {
+      await finalizeJob(state, zipSaveFailure(job, result, result.downloadId, { state: "interrupted", error: "Chrome could not find this download" }), items);
+    }
+    return;
+  }
+
+  if (job.downloadId != null) {
+    const state = makeJobState(job);
+    activeJob = state;
+    const stored = { ok: true, zipped: job.ok || total, failed: job.fail || 0, zipName: job.zipName, total: total };
+    const found = await getDownloadItem(job.downloadId);
+    if (found && found.state === "complete") {
+      await finalizeJob(state, zipResultFromStorage(job, stored, job.downloadId), items);
+    } else if (found && found.state === "interrupted") {
+      await finalizeJob(state, zipSaveFailure(job, stored, job.downloadId, { state: "interrupted", error: found.error || "download interrupted" }), items);
+    } else if (found) {
+      void resumeZipSave(state, job.downloadId, Object.assign({ total: total }, stored), items, total);
+    } else {
+      await finalizeJob(state, zipSaveFailure(job, stored, job.downloadId, { state: "interrupted", error: "Chrome could not find this download" }), items);
+    }
+    return;
+  }
+
+  // The ZIP was still being fetched/built. If the offscreen worker for this
+  // exact job is alive, re-attach and wait for its PU_ZIP_DONE; otherwise the
+  // build died with the previous worker and is reported as interrupted.
+  let offscreen = null;
+  try {
+    if (chrome.offscreen && typeof chrome.offscreen.hasDocument === "function" && await chrome.offscreen.hasDocument()) {
+      offscreen = await queryOffscreenStatus();
+    }
+  } catch (e) { offscreen = null; }
+  if (offscreen && offscreen.activeJobId === job.id) {
+    const state = makeJobState(job);
+    activeJob = state;
+    const done = new Promise(function (resolve) { state.resolveZip = resolve; });
+    done.then(function (zipResult) {
+      return finalizeJob(state, zipResult, items);
+    }).catch(function () { /* finalization never throws */ });
+    return;
+  }
+  await failStoredJob(job, "interrupted", "The ZIP build was interrupted when SuperK restarted. Please try again.");
+}
+
 async function reconcileStoredState() {
   try {
-    const got = await chrome.storage.local.get(["pu_job", "pu_zip_result"]);
+    const got = await chrome.storage.local.get(["pu_job", "pu_zip_result", "pu_job_downloads"]);
     if (!got) return;
-    let job = got.pu_job;
+    const job = got.pu_job;
     const result = got.pu_zip_result;
-    if (job && result && result.jobId === job.id) {
-      if (result.ok && result.downloadId) {
-        const found = await new Promise(function (resolve) {
-          try {
-            const maybe = chrome.downloads.search({ id: result.downloadId }, function (items) { resolve(items && items[0]); });
-            if (maybe && typeof maybe.then === "function") maybe.then(function (items) { resolve(items && items[0]); }).catch(function () {});
-          } catch (e) { resolve(null); }
-        });
-        if (found && found.state === "complete") {
-          job.phase = "done";
-          job.ok = result.zipped || 0;
-          job.fail = result.failed || 0;
-          job.downloadId = result.downloadId;
-          job.zipName = result.zipName || job.zipName;
-          job.updatedAt = Date.now();
-          await storeLocal({ pu_job: job });
-          try { await chrome.storage.local.remove("pu_zip_result"); } catch (e) { /* ignore */ }
-          return;
-        }
+    const tracking = got.pu_job_downloads;
+    if (!job) {
+      if (tracking || result) await clearJobTracking();
+      return;
+    }
+    if (!schema.isActiveJob(job)) {
+      // A finished job should not leave a stale tracking blob behind.
+      if (tracking && tracking.jobId !== job.id) await clearJobTracking();
+      return;
+    }
+    if (activeJob) return;
+    if (job.kind === "many") {
+      if (tracking && tracking.jobId === job.id && Array.isArray(tracking.records)) {
+        await recoverManyJob(job, tracking);
+      } else {
+        await failStoredJob(job, "interrupted", "SuperK was restarted before this download could be finished. Check your Downloads folder, then retry any missing files.");
       }
+      return;
     }
-    if (job && schema.isActiveJob(job) && schema.isStaleJob(job, Date.now(), 30000)) {
-      job.phase = "error";
-      job.reason = "interrupted";
-      job.error = "SuperK was restarted while this job was running. Please try again.";
-      job.updatedAt = Date.now();
-      await storeLocal({ pu_job: job });
-      try { await chrome.storage.local.remove("pu_zip_result"); } catch (e) { /* ignore */ }
-    }
-  } catch (e) { /* startup reconciliation must never block the worker */ }
+    await recoverZipJob(job, result, tracking);
+  } catch (e) {
+    /* startup reconciliation must never block the worker */
+  }
 }
+
+const startupReady = reconcileStoredState();
 
 /* ---------- chrome message router ---------- */
 
@@ -872,11 +1236,11 @@ chrome.runtime.onMessage.addListener(function (msg, _sender, send) {
   if (!msg || typeof msg !== "object") return false;
 
   if (msg.type === "PU_ZIP_PROGRESS") {
-    onZipProgressFromOffscreen(msg);
+    void startupReady.then(function () { onZipProgressFromOffscreen(msg); });
     return false;
   }
   if (msg.type === "PU_ZIP_DONE") {
-    void onZipDoneFromOffscreen(msg);
+    void startupReady.then(function () { return onZipDoneFromOffscreen(msg); });
     return false;
   }
   if (msg.type === "PU_ZIP_SAVE") {
@@ -884,18 +1248,18 @@ chrome.runtime.onMessage.addListener(function (msg, _sender, send) {
     return true;
   }
   if (msg.type === "PU_DOWNLOAD_ZIP") {
-    handleDownloadZip(msg).then(function (r) { try { send(r); } catch (e) { /* channel closed */ } })
+    startupReady.then(function () { return handleDownloadZip(msg); }).then(function (r) { try { send(r); } catch (e) { /* channel closed */ } })
       .catch(function (e) { try { send({ ok: false, reason: "error", error: core.cleanError(e) }); } catch (e2) { /* channel closed */ } });
     return true;
   }
   if (msg.type === "PU_DOWNLOAD_MANY") {
-    handleDownloadMany(msg).then(function (r) { try { send(r); } catch (e) { /* channel closed */ } })
+    startupReady.then(function () { return handleDownloadMany(msg); }).then(function (r) { try { send(r); } catch (e) { /* channel closed */ } })
       .catch(function (e) { try { send({ ok: false, reason: "error", error: core.cleanError(e) }); } catch (e2) { /* channel closed */ } });
     return true;
   }
   if (msg.type === "PU_CANCEL_JOB") {
-    send(handleCancelJob());
-    return false;
+    startupReady.then(function () { try { send(handleCancelJob()); } catch (e) { /* channel closed */ } });
+    return true;
   }
   if (msg.type === "PU_SHOW_DOWNLOAD") {
     try {
@@ -909,5 +1273,4 @@ chrome.runtime.onMessage.addListener(function (msg, _sender, send) {
   return false;
 });
 
-void reconcileStoredState();
 scheduleDockRecovery(1200);

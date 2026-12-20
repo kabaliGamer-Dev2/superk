@@ -23,9 +23,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="tokens.css" />
-<link rel="stylesheet" href="site.css?v=21" />
+<link rel="stylesheet" href="site.css?v=22" />
 <script>(function () { var d = document.documentElement; if (!("IntersectionObserver" in window)) return; d.classList.add("js"); setTimeout(function () { if (!d.hasAttribute("data-reveal-ready")) d.classList.remove("js"); }, 2500); })();</script>
-<script src="site.js?v=11" defer></script>
+<script src="site.js?v=12" defer></script>
 <style>
   .page-hero { padding: 56px 0 6px; }
   .page-hero h1 { font: 800 clamp(32px, 4.6vw, 48px)/1.05 var(--display); letter-spacing: -.03em; margin: 14px 0 12px; }
@@ -49,10 +49,10 @@
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
-<div class="announce"><div class="wrap"><span>v2.0.5 is here — clearer failures and subject names</span><a href="updates.html">See what's new</a></div></div>
+<div class="announce"><div class="wrap"><span>v2.0.6 is here — exact subject counts and no false failures</span><a href="updates.html">See what's new</a></div></div>
 <nav class="nav" aria-label="Primary">
   <div class="wrap nav-row">
-    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v2.0.5</span></a>
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v2.0.6</span></a>
     <div class="links" id="navLinks">
       <a href="index.html#features">Features</a>
       <a href="story.html">Story</a>
@@ -62,10 +62,10 @@
       <a href="feedback.html">Feedback</a>
       <a href="updates.html">Updates</a>
       <a href="coffee.html">Buy a coffee</a>
-      <a class="nav-dl" href="releases/superk-2.0.5.zip">Download</a>
+      <a class="nav-dl" href="releases/superk-2.0.6.zip">Download</a>
     </div>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg></button>
-    <a class="btn btn-ink btn-sm" href="releases/superk-2.0.5.zip">Download Extension</a>
+    <a class="btn btn-ink btn-sm" href="releases/superk-2.0.6.zip">Download Extension</a>
   </div>
 </nav>
 
@@ -81,7 +81,7 @@
     <h2 class="reveal">Quick install via unpacked extension</h2>
     <p class="sub reveal">Five steps, about thirty seconds.</p>
     <div class="install install-5 stagger">
-      <div class="istep reveal"><h3>Download</h3><p>Download <b>superk-2.0.5.zip</b> from this site, then unzip it somewhere safe — e.g. <code>Documents/SuperK</code>.</p></div>
+      <div class="istep reveal"><h3>Download</h3><p>Download <b>superk-2.0.6.zip</b> from this site, then unzip it somewhere safe — e.g. <code>Documents/SuperK</code>.</p></div>
       <div class="istep reveal"><h3>Open extensions page</h3><p class="urls">Chrome: <code>chrome://extensions</code><br />Brave: <code>brave://extensions</code><br />Edge: <code>edge://extensions</code><br />Opera: <code>opera://extensions</code><br />Vivaldi: <code>vivaldi://extensions</code><br />Arc: <code>chrome://extensions</code></p></div>
       <div class="istep reveal"><h3>Enable Developer mode</h3><p>Toggle the <b>Developer mode</b> switch in the top-right corner of the extensions page.</p></div>
       <div class="istep reveal"><h3>Load unpacked</h3><p>Click <b>Load unpacked</b> (top-left), then pick the extracted folder — the one containing <code>manifest.json</code>.</p></div>
@@ -103,7 +103,7 @@
     <h2 class="reveal">Common troubleshooting</h2>
     <p class="sub reveal">The fixes for almost every problem students hit.</p>
     <div class="faq reveal">
-      <details><summary>"Manifest file is missing or unreadable"</summary><p>You picked the ZIP file itself, or the wrong folder. Unzip <code>superk-2.0.5.zip</code> first, then in "Load unpacked" select the folder that contains <code>manifest.json</code>.</p></details>
+      <details><summary>"Manifest file is missing or unreadable"</summary><p>You picked the ZIP file itself, or the wrong folder. Unzip <code>superk-2.0.6.zip</code> first, then in "Load unpacked" select the folder that contains <code>manifest.json</code>.</p></details>
       <details><summary>The popup says "Page bridge is outdated — refresh tab"?</summary><p>This happens if you reloaded the extension while the LMS tab was already open. Press <code>Ctrl+Shift+R</code> (hard refresh) on your LMS tab and reopen SuperK.</p></details>
       <details><summary>The popup says "No Auth" or falls back to scan mode</summary><p>Your classroom login session had not loaded when SuperK scanned. Press <code>Ctrl+Shift+R</code> (hard refresh) on the classroom tab so the session token loads, then reopen SuperK.</p></details>
       <details><summary>I can't see the SuperK icon</summary><p>Click the puzzle icon in the toolbar, find SuperK in the list, and pin it so it stays visible.</p></details>
@@ -126,7 +126,7 @@
   </section>
 
   <div class="cta-row reveal">
-    <a class="btn btn-ink" href="releases/superk-2.0.5.zip">Download SuperK (v2.0.5 ZIP)</a>
+    <a class="btn btn-ink" href="releases/superk-2.0.6.zip">Download SuperK (v2.0.6 ZIP)</a>
     <a class="btn btn-paper" href="story.html">Why SuperK exists
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m13 6 6 6-6 6" /></svg></a>
   </div>
@@ -134,7 +134,7 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v2.0.5 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v2.0.5</span></div>
+    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v2.0.6 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v2.0.6</span></div>
     <nav class="foot-links" aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="story.html">Story</a>

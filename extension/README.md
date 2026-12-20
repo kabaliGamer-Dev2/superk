@@ -1,6 +1,6 @@
-# SuperK Official v2.0.5 — Created by Kabali Gamer
+# SuperK Official v2.0.6 — Created by Kabali Gamer
 
-![v2.0.5](https://img.shields.io/badge/v2.0.5-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
+![v2.0.6](https://img.shields.io/badge/v2.0.6-official) ![Manifest V3](https://img.shields.io/badge/Manifest-V3) ![Parul Elearning](https://img.shields.io/badge/Parul-Elearning) ![Created by Kabali Gamer](https://img.shields.io/badge/Created%20by-Kabali%20Gamer)
 
 List and bulk-download study files from any Parul University elearning classroom / subject page — PDF, PPTX, DOCX, XLSX and MP4 — grouped by topic and packed into one ZIP.
 
@@ -33,7 +33,7 @@ Full walkthrough with screenshots: `official/installation.html`. Origin story: `
 
 ## Files
 
-- `manifest.json` — MV3 v2.0.5, Chrome 109+, four exact host permissions, LMS-host content script gated to classroom routes, options UI.
+- `manifest.json` — MV3 v2.0.6, Chrome 109+, four exact host permissions, LMS-host content script gated to classroom routes, options UI.
 - `injected.js` (existing MAIN-world bridge) — classroomId + session read, encrypted subjects fetch/decode, current-breadcrumb detection, viewer-cache fallback.
 - `content.js` — isolated-world bridge → per-classroom `chrome.storage.local` keys (`pu_items_<cid>`, `pu_meta_<cid>`) plus legacy fields.
 - `popup.html/css/js` — stale-while-revalidate list, search, selection, per-topic ZIP, progress, history markers, cancel/retry.

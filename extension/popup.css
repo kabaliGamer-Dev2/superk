@@ -188,7 +188,7 @@ body{width:392px;max-height:600px;background:var(--paper);color:var(--ink);
 .linklike:hover{color:var(--ink)}
 .sheet .fine{font:400 10.5px/1.5 var(--mono);color:var(--mut);margin:10px 0 0}
 
-/* v2.0.5 — per-topic ZIP, downloaded marker and persistent job actions */
+/* v2.0.6 — per-topic ZIP, downloaded marker and persistent job actions */
 .ghead .topic-zip{flex:none;display:inline-flex;align-items:center;cursor:pointer;
   background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);border-radius:8px;
   padding:4px 7px;font:600 11.5px var(--body);white-space:nowrap;box-shadow:1.5px 1.5px 0 rgba(42,37,41,.75)}

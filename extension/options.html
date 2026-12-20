@@ -56,7 +56,7 @@
       <svg viewBox="0 0 512 512" width="34" height="34"><g transform="rotate(-24 256 256)" fill="none" stroke="#F3F0E7" stroke-width="28" stroke-linecap="round"><ellipse cx="256" cy="256" rx="196" ry="118" stroke-dasharray="920 140" stroke-dashoffset="35"/></g><circle cx="418" cy="148" r="18" fill="#F3F0E7"/><g fill="none" stroke="#F3F0E7" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"><line x1="196" y1="152" x2="196" y2="360"/><line x1="202" y1="258" x2="316" y2="152"/><line x1="236" y1="226" x2="322" y2="360"/></g></svg>
     </span>
     <div>
-      <h1>SuperK Official <span id="optionsVersion">v2.0.5</span></h1>
+      <h1>SuperK Official <span id="optionsVersion">v2.0.6</span></h1>
       <p>Created by Kabali Gamer · Offline guide</p>
     </div>
   </div>
@@ -113,20 +113,20 @@
   </div>
 
   <div class="card">
-    <h2>What’s new in 2.0.5</h2>
+    <h2>What’s new in 2.0.6</h2>
     <ul>
-      <li><b>Failures now say why:</b> the dock and popup show each failed file with its reason — <b>HTTP 403 — access denied</b>, a plain <b>File was not fetched properly</b> for network/validation failures, or timeout/disk-space details. Filenames remain visible and <b>Retry failed</b> stays available.</li>
-      <li><b>Subject name follows navigation:</b> the dock reads the breadcrumb directly, so switching subjects in the SPA updates the heading immediately. Fallback viewer-cache files now carry the real subject name too, and portal scan failures show the actual error (for example HTTP 403).</li>
-      <li><b>Hard refresh guidance:</b> if the classroom tab was opened before an extension update, use <b>Ctrl+Shift+R</b> (hard refresh) once as a fallback. The automatic stale-tab repair from 2.0.4 remains.</li>
-      <li><b>Carried forward:</b> Close/Escape return to the floating button; bottom-anchored on-screen panel; checkbox, filtered Select all, busy-state and partial-failure rules; layered paper shadow.</li>
-      <li><b>Still included:</b> all five file types, encrypted API decoding, faster ZIPs, real progress, local history and offline fonts.</li>
+      <li><b>No borrowed 27 on the classroom list:</b> before a subject is chosen the dock now shows <b>Choose a subject</b> (and how many subjects exist) instead of the first subject’s file count. Pick a subject to see its own exact downloadable-file count in the dock and popup; returning to the list clears it again.</li>
+      <li><b>The heading stays put:</b> progress, completion, Cancel, Show folder, Retry failed, Dismiss and error text live in a separate status banner below the subject name. The heading and count never turn into “Failed: The download failed”, and a finished or failed job from another subject no longer follows you when you switch subjects.</li>
+      <li><b>Completed downloads are no longer reported as failed:</b> many-file jobs persist a per-file tracking map, so after a browser or extension restart SuperK checks Chrome’s real state for every download it started. Completed files count as done, in-progress ones are re-attached, and only genuinely interrupted or never-started files appear under <b>Retry failed</b>.</li>
+      <li><b>Popup agrees with the page:</b> with no subject open it shows a prompt and each chip’s true file count instead of defaulting to the first subject; progress and failure cards are scoped to that job’s own subject.</li>
+      <li><b>Carried forward from 2.0.5 and earlier:</b> per-file failure reasons such as <b>HTTP 403 — access denied</b>, subject names that follow SPA navigation, automatic stale-tab repair with <b>Ctrl+Shift+R</b> as fallback, Close/Escape returning to the floating button, bottom-anchored panel, all five file types, faster ZIPs, local history and offline fonts.</li>
     </ul>
   </div>
 
   <div class="card">
     <h2>Troubleshooting</h2>
     <ul>
-      <li><b>"Page bridge is outdated — refresh tab":</b> the extension was reloaded while the classroom tab was already open. v2.0.5 normally repairs that tab automatically; if it could not, press <code>Ctrl+Shift+R</code> (hard refresh) on the classroom tab and reopen SuperK.</li>
+      <li><b>"Page bridge is outdated — refresh tab":</b> the extension was reloaded while the classroom tab was already open. v2.0.6 normally repairs that tab automatically; if it could not, press <code>Ctrl+Shift+R</code> (hard refresh) on the classroom tab and reopen SuperK.</li>
       <li><b>Huge subjects (~150MB+):</b> SuperK stops the ZIP step, then switches to individual downloads to protect browser memory.</li>
           <li><b>"No files yet":</b> open a subject topic page (PPT / Notes / Previous papers), then press <b>Rescan</b>.</li>
       <li><b>Paused or failed ZIP:</b> use “Retry failed” in the popup after a partial failure, or Rescan for fresh links.</li>

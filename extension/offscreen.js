@@ -1,4 +1,4 @@
-/* offscreen.js — DOM-capable ZIP worker for v2.0.5.
+/* offscreen.js — DOM-capable ZIP worker for v2.0.6.
    Owns the fast fetch/ZIP pipeline (shared lib/download-core.js + zip-build.js).
    Offscreen documents only get chrome.runtime, so the service worker performs
    chrome.downloads and tracks real completion. */
@@ -152,12 +152,15 @@ async function handleZipJob(msg) {
   }
 }
 
-chrome.runtime.onMessage.addListener(function (msg) {
+chrome.runtime.onMessage.addListener(function (msg, _sender, sendResponse) {
   if (!msg) return;
   if (msg.type === "PU_ZIP_START") { void handleZipJob(msg); return; }
   if (msg.type === "PU_ZIP_CANCEL") {
     if (active && (!msg.jobId || msg.jobId === active.jobId)) {
       try { active.controller.abort(); } catch (e) { /* already aborted */ }
     }
+  }
+  if (msg.type === "PU_ZIP_STATUS") {
+    try { sendResponse({ ok: true, activeJobId: active ? active.jobId : null }); } catch (e) { /* port closed */ }
   }
 });

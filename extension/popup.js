@@ -1,4 +1,4 @@
-/* popup.js — SuperK v2.0.5: stale-while-revalidate list, per-topic ZIPs,
+/* popup.js — SuperK v2.0.6: stale-while-revalidate list, per-topic ZIPs,
    local history marks, real job progress, cancel, retry failed, diagnostics. */
 const core = globalThis.SuperKCore;
 const schema = globalThis.SuperKSchema;
@@ -79,8 +79,9 @@ function renderChips() {
     b.onclick = () => {
       ACTIVE = s;
       sel = new Set(activeItems().map(key));
-  setStatus(`Subject: ${ACTIVE} — every file in subject order.`);
+      setStatus(`Subject: ${ACTIVE} — ${activeItems().length} files in subject order.`);
       renderChips();
+      renderJobUI();
       render($("q").value);
     };
     bar.appendChild(b);
@@ -95,9 +96,18 @@ function render(filter = "") {
   const list = $("list");
   list.textContent = "";
   const q = filter.trim().toLowerCase();
-  const scoped = activeItems().slice().sort((a, b) => (a.tOrder - b.tOrder) || (a.cOrder - b.cOrder));
+  const scoped = ACTIVE ? activeItems().slice().sort((a, b) => (a.tOrder - b.tOrder) || (a.cOrder - b.cOrder)) : [];
   const items = scoped.filter((i) => itemMatches(i, q));
-  $("count").textContent = String(scoped.length);
+  $("count").textContent = ACTIVE ? String(scoped.length) : "—";
+  if (!ACTIVE) {
+    const empty = mk("div", "empty", ALL.length
+      ? "Pick a subject below to see its exact files and download them."
+      : "No files in this classroom yet. Open a subject topic page, then Rescan.");
+    list.appendChild(empty);
+    renderFailureDetails();
+    updateFoot();
+    return;
+  }
   if (!scoped.length) {
     const empty = mk("div", "empty", "No files in this subject yet. Open a subject topic page, then Rescan.");
     list.appendChild(empty);
@@ -256,7 +266,8 @@ function applyState(v, options) {
   const subs = subjects();
   const locked = !!(CURRENT && subs.includes(CURRENT));
   if (locked) ACTIVE = CURRENT;
-  else if (!subs.includes(ACTIVE)) ACTIVE = subs[0] || null;
+  else if (oldCurrent && ACTIVE === oldCurrent) ACTIVE = null;
+  else if (ACTIVE && !subs.includes(ACTIVE)) ACTIVE = null;
   $("subjects").style.display = locked ? "none" : "";
   const subjectChanged = CURRENT !== oldCurrent;
   if (opts.resetSelection || !selectionInitialized || subjectChanged) {
@@ -271,8 +282,9 @@ function applyState(v, options) {
     const subjectLabel = (CURRENT || ACTIVE) ? `Subject: ${CURRENT || ACTIVE}. ` : "";
     const why = v.pu_error ? ` Portal scan failed: ${core.failureReasonText({ error: v.pu_error })}.` : "";
     setStatus(`${subjectLabel}Viewer-cache list (${ALL.length}).${why} Open its topic page for the full subject, then Rescan.`);
-  } else if (locked) setStatus(`Subject: ${ACTIVE} — ${activeItems().length} files below, in order.`);
+  } else if (ACTIVE) setStatus(`Subject: ${ACTIVE} — ${activeItems().length} files below, in order.` + (locked ? "" : " Pick another subject above if needed."));
   else setStatus("No subject open in the page — pick one below.");
+  renderJobUI();
   renderChips();
   render($("q").value);
   updateFoot();
@@ -304,16 +316,40 @@ async function refreshFromStorage() {
 function reasonMessage(reason) {
   if (reason === "too-big") return "Subject is too large for one ZIP.";
   if (reason === "expired") return "File links expired (server 403/404). Rescan for fresh links, then retry.";
-  if (reason === "all-failed") return "Every file failed. Check connection, then Rescan.";
+  if (reason === "all-failed") return "Every file failed.";
   if (reason === "cancelled") return "Job cancelled.";
   if (reason === "save") return "Chrome could not save the download.";
   if (reason === "busy") return "A download is already running.";
+  if (reason === "interrupted") return "Download was interrupted when the browser or extension restarted.";
   if (reason === "lib" || reason === "generate") return "The ZIP could not be generated.";
   return "The download could not be completed.";
 }
 
+/* A finished job only describes the subject it was started for. Moving to
+   another subject (or opening the popup on the subject list) must not show a
+   previous subject's failure as if it belonged to the current one. */
+function jobSubjectMatches() {
+  if (!JOB) return false;
+  if (isActivePhase(JOB.phase)) return true;
+  if (!ACTIVE) return false;
+  if (!JOB.subject || JOB.subject === ACTIVE) return true;
+  if (JOB.subject.indexOf(ACTIVE + "_") !== 0) return false;
+  return !subjects().some((name) => name.length > ACTIVE.length && JOB.subject.indexOf(name + "_") === 0);
+}
+
+function jobErrorText() {
+  const raw = String((JOB && JOB.error) || "");
+  if (JOB.reason === "interrupted") {
+    return "Failed: Download was interrupted" + (raw ? ` — ${raw}` : ".");
+  }
+  const base = reasonMessage(JOB.reason);
+  if (!raw) return `Failed: ${base}`;
+  const clean = base.replace(/\.$/, "");
+  return `Failed: ${clean} — ${core.failureReasonText({ error: raw })}.`;
+}
+
 function jobFailureData() {
-  if (!JOB || !JOB_ITEMS || JOB_ITEMS.jobId !== JOB.id) return { count: 0, items: [] };
+  if (!JOB || !JOB_ITEMS || JOB_ITEMS.jobId !== JOB.id || !jobSubjectMatches()) return { count: 0, items: [] };
   const count = Number(JOB_ITEMS.failedCount) || 0;
   if (!(count > 0)) return { count: 0, items: [] };
   return { count, items: Array.isArray(JOB_ITEMS.items) ? JOB_ITEMS.items : [] };
@@ -327,7 +363,7 @@ function renderFailureDetails() {
   const list = $("list");
   const old = list.querySelector(".failures");
   if (old) old.remove();
-  if (!JOB || isActivePhase(JOB.phase)) return;
+  if (!JOB || isActivePhase(JOB.phase) || !jobSubjectMatches()) return;
   const data = jobFailureData();
   if (!data.count) return;
   const box = mk("section", "failures");
@@ -351,7 +387,7 @@ function renderJobUI() {
   const label = $("progressLabel");
   const actions = $("jobActions");
   const bar = $("bar");
-  if (!JOB) {
+  if (!JOB || !jobSubjectMatches()) {
     meter.classList.add("hidden");
     label.classList.add("hidden");
     actions.classList.add("hidden");
@@ -374,7 +410,7 @@ function renderJobUI() {
     if (JOB.kind === "zip") text = `Saved ${JOB.zipName || "ZIP"} — ${JOB.ok || 0} file(s)` + (JOB.fail ? `, ${JOB.fail} failed` : "");
     else text = `Completed ${JOB.ok || 0}/${total} file(s)` + (JOB.fail ? ` — ${JOB.fail} interrupted` : "");
   } else if (JOB.phase === "cancelled") text = "Job cancelled. No partial ZIP was saved.";
-  else if (JOB.phase === "error") text = `Failed: ${reasonMessage(JOB.reason)}` + (JOB.error ? ` ${JOB.error}` : "");
+  else if (JOB.phase === "error") text = jobErrorText();
   else text = "Download job";
   if (JOB.skipped) text += ` — ${JOB.skipped} already downloaded skipped`;
 

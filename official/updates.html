@@ -3,29 +3,29 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>SuperK Updates — What Changed in v2.0.5 | SuperK by Kabali Gamer</title>
-<meta name="description" content="The SuperK update log: every release in plain language. See what v2.0.5 fixes — per-file failure reasons (HTTP 403 or file-not-fetched wording) and subject names that follow SPA navigation — plus earlier releases." />
+<title>SuperK Updates — What Changed in v2.0.6 | SuperK by Kabali Gamer</title>
+<meta name="description" content="The SuperK update log: every release in plain language. See what v2.0.6 fixes — the dock no longer borrows the first subject’s 27 files on the classroom list, keeps the selected subject’s name and exact count beside download status, and reconciles real Chrome download states after a restart instead of reporting finished downloads as failed — plus earlier releases." />
 <link rel="canonical" href="https://superk-official.web.app/updates.html" />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="SuperK" />
-<meta property="og:title" content="SuperK Updates — What Changed in v2.0.5" />
-<meta property="og:description" content="Every SuperK release in plain language: what v2.0.5 fixes — per-file failure reasons (HTTP 403 or file-not-fetched wording) and subject names that follow SPA navigation — plus earlier releases." />
+<meta property="og:title" content="SuperK Updates — What Changed in v2.0.6" />
+<meta property="og:description" content="Every SuperK release in plain language: what v2.0.6 fixes — the dock no longer borrows the first subject’s 27 files on the classroom list, keeps the selected subject’s name and exact count beside download status, and reconciles real Chrome download states after a restart instead of reporting finished downloads as failed — plus earlier releases." />
 <meta property="og:url" content="https://superk-official.web.app/updates.html" />
 <meta property="og:image" content="https://superk-official.web.app/assets/og-card.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta name="twitter:card" content="summary_large_image" />
-<meta name="twitter:title" content="SuperK Updates — What Changed in v2.0.5" />
-<meta name="twitter:description" content="Every SuperK release in plain language: what v2.0.5 fixes — per-file failure reasons (HTTP 403 or file-not-fetched wording) and subject names that follow SPA navigation — plus earlier releases." />
+<meta name="twitter:title" content="SuperK Updates — What Changed in v2.0.6" />
+<meta name="twitter:description" content="Every SuperK release in plain language: what v2.0.6 fixes — the dock no longer borrows the first subject’s 27 files on the classroom list, keeps the selected subject’s name and exact count beside download status, and reconciles real Chrome download states after a restart instead of reporting finished downloads as failed — plus earlier releases." />
 <meta name="twitter:image" content="https://superk-official.web.app/assets/og-card.png" />
 <link rel="icon" href="assets/favicon.ico?v=2" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Montserrat:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="tokens.css" />
-<link rel="stylesheet" href="site.css?v=18" />
+<link rel="stylesheet" href="site.css?v=22" />
 <script>(function () { var d = document.documentElement; if (!("IntersectionObserver" in window)) return; d.classList.add("js"); setTimeout(function () { if (!d.hasAttribute("data-reveal-ready")) d.classList.remove("js"); }, 2500); })();</script>
-<script src="site.js?v=8" defer></script>
+<script src="site.js?v=12" defer></script>
 <style>
   .upd-hero { padding: 56px 0 8px; max-width: 900px; }
   .upd-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; font: 600 14px var(--body); color: var(--ink2); }
@@ -108,10 +108,10 @@
 </head>
 <body>
 <div class="grain" aria-hidden="true"></div>
-<div class="announce"><div class="wrap"><span>v2.0.5 is here — clearer failures and subject names</span><a href="releases/superk-2.0.5.zip">Get the ZIP</a></div></div>
+<div class="announce"><div class="wrap"><span>v2.0.6 is here — exact subject counts and no false failures</span><a href="releases/superk-2.0.6.zip">Get the ZIP</a></div></div>
 <nav class="nav" aria-label="Primary">
   <div class="wrap nav-row">
-    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v2.0.5</span></a>
+    <a class="brand" href="index.html"><img src="assets/logo.svg" alt="SuperK logo" /><b>SuperK</b><span class="ver">v2.0.6</span></a>
     <div class="links" id="navLinks">
       <a href="index.html#features">Features</a>
       <a href="story.html">Story</a>
@@ -121,10 +121,10 @@
       <a href="feedback.html">Feedback</a>
       <a href="updates.html" aria-current="page">Updates</a>
       <a href="coffee.html">Buy a coffee</a>
-      <a class="nav-dl" href="releases/superk-2.0.5.zip">Download</a>
+      <a class="nav-dl" href="releases/superk-2.0.6.zip">Download</a>
     </div>
     <button class="menu-btn" id="menuBtn" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16" /><path d="M4 12h16" /><path d="M4 17h16" /></svg></button>
-    <a class="btn btn-ink btn-sm" href="releases/superk-2.0.5.zip">Download Extension</a>
+    <a class="btn btn-ink btn-sm" href="releases/superk-2.0.6.zip">Download Extension</a>
   </div>
 </nav>
 
@@ -134,7 +134,8 @@
     <h1>What changed in SuperK</h1>
     <p class="upd-lede">Every release in plain language — what was broken, what we fixed, and what changed for you. Latest release first.</p>
     <nav class="upd-jump" aria-label="Jump to a version">
-      <a href="#v205">v2.0.5 <span>Latest</span></a>
+      <a href="#v206">v2.0.6 <span>Latest</span></a>
+      <a href="#v205-details">v2.0.5 <span>Failure reasons</span></a>
       <a href="#v204-details">v2.0.4 <span>Dock recovery</span></a>
       <a href="#v203-details">v2.0.3 <span>Dock + button fix</span></a>
       <a href="#v202-details">v2.0.2 <span>Layout fix</span></a>
@@ -145,25 +146,25 @@
     </nav>
   </header>
 
-  <section class="latest reveal" id="v205" aria-labelledby="latestTitle">
+  <section class="latest reveal" id="v206" aria-labelledby="latestTitle">
     <div class="latest-head">
       <div>
         <p class="latest-kicker">Current release</p>
-        <h2 id="latestTitle">v2.0.5 <span class="latest-type">Failure reasons + subject names</span></h2>
+        <h2 id="latestTitle">v2.0.6 <span class="latest-type">Subject heading + truthful download status</span></h2>
         <p class="latest-date"><time datetime="2026-12-20">20 December 2026</time></p>
       </div>
       <div class="latest-actions">
-        <a class="btn btn-paper" href="releases/superk-2.0.5.zip">Download v2.0.5 ZIP <span aria-hidden="true">&rarr;</span></a>
-        <a class="latest-link" href="https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.5" target="_blank" rel="noopener">Release on GitHub</a>
+        <a class="btn btn-paper" href="releases/superk-2.0.6.zip">Download v2.0.6 ZIP <span aria-hidden="true">&rarr;</span></a>
+        <a class="latest-link" href="https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.6" target="_blank" rel="noopener">Release on GitHub</a>
       </div>
     </div>
-    <p class="latest-lead">A failed download now tells you <b>which file failed and why</b> — <b>HTTP 403 — access denied</b>, <b>File was not fetched properly</b>, a timeout or a disk-space reason — in both the dock and popup. And the dock's subject name now follows breadcrumb navigation immediately, even when the full portal scan temporarily fails. Ctrl+Shift+R (hard refresh) is the one-step fallback if an earlier tab still runs stale code.</p>
+    <p class="latest-lead">The floating dock now shows <b>Choose a subject</b> on the classroom list instead of borrowing the first subject’s 27 files, keeps the selected subject’s name and exact downloadable-file count visible beside download status, and stops reporting completed downloads as failed after a browser or extension restart.</p>
     <ul class="latest-notes">
-      <li>Failed files: a clear failure card lists the filename beside its reason, and Retry failed remains available. Unknown errors are preserved, not hidden.</li>
-      <li>Subject naming: the dock reads the LMS breadcrumb directly, so navigating to another subject updates its heading; viewer-cache fallback files now use the actual subject name instead of “Current view”.</li>
-      <li>Portal scan errors: if the subjects API returns 403, the dock says so (HTTP 403 — access denied) while still naming the subject; a rescan is offered.</li>
-      <li>Includes everything from 2.0.4 and 2.0.3: automatic stale-tab recovery, working Close/Escape, bottom-anchored panel, verified button rules and layered paper shadow.</li>
-      <li>Install 2.0.5 and confirm the card says 2.0.5. If a classroom tab still looks stale, press Ctrl+Shift+R (hard refresh) once.</li>
+      <li>Subject list: no default <b>27</b> files from Linear Algebra before a subject is chosen. Pick a subject to see its exact downloadable-file count in the dock and popup; return to the list and the selection clears.</li>
+      <li>Heading stays: progress, completion and failure now live in a separate status banner below the subject name instead of replacing it. A finished or failed job from another subject no longer follows you when you switch subjects.</li>
+      <li>Truthful downloads: a restarted worker checks Chrome’s real state for every file it started. Completed files count as done, in-progress ones resume tracking, and only genuinely interrupted or never-started files are listed under Retry failed.</li>
+      <li>Popup: with no subject open it shows a prompt and each subject chip’s true file count — no default 27 and no stale failure from another subject.</li>
+      <li>Install 2.0.6 and confirm the card says 2.0.6. Existing settings, history and cached lists are kept.</li>
     </ul>
   </section>
 
@@ -411,7 +412,7 @@
     <ol class="upgrade-steps">
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">1</span>
-        <div><h3>Download and extract</h3><p>Grab <code>superk-2.0.5.zip</code> and extract it over your existing SuperK folder.</p></div>
+        <div><h3>Download and extract</h3><p>Grab <code>superk-2.0.6.zip</code> and extract it over your existing SuperK folder.</p></div>
       </li>
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">2</span>
@@ -419,7 +420,7 @@
       </li>
       <li class="upgrade-step">
         <span class="step-num" aria-hidden="true">3</span>
-        <div><h3>Check the version</h3><p>The card should say <b>2.0.5</b>. Open a classroom and try <b>Download all</b>.</p></div>
+        <div><h3>Check the version</h3><p>The card should say <b>2.0.6</b>. Open a classroom and try <b>Download all</b>.</p></div>
       </li>
     </ol>
     <div class="upgrade-actions">
@@ -449,7 +450,7 @@
 
 <footer class="foot">
   <div class="wrap foot-row">
-    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v2.0.5 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
+    <div class="foot-brand"><img src="assets/logo-white.svg" alt="SuperK logo" /><span>© 2026 SuperK · v2.0.6 · Created by Kabali Gamer.</span><a class="ig" href="https://www.instagram.com/kabali.gamer/" target="_blank" rel="noopener" aria-label="SuperK on Instagram"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none" /></svg></a><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">MIT</span><span class="ver" style="font:600 10px var(--mono);letter-spacing:.1em;border:1px solid rgba(243,240,231,.45);border-radius:99px;padding:3px 9px;">v1.0.5</span></div>
     <nav class="foot-links" aria-label="Footer">
       <a href="index.html">Home</a>
       <a href="story.html">Story</a>

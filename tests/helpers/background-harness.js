@@ -51,6 +51,15 @@ function createHarness(options) {
   const autoZip = opts.autoZip !== false;
   let harness;
 
+  // Pre-existing Chrome downloads (for restart/reconciliation tests).
+  if (opts.downloadStates && typeof opts.downloadStates === "object") {
+    for (const key of Object.keys(opts.downloadStates)) {
+      const id = Number(key);
+      states.set(id, opts.downloadStates[key]);
+      if (opts.downloadErrors && opts.downloadErrors[key]) errors.set(id, opts.downloadErrors[key]);
+    }
+  }
+
   const chrome = {
     runtime: {
       lastError: null,

@@ -11,7 +11,7 @@ const afterAll = test.afterAll;
 const beforeEach = test.beforeEach;
 const afterEach = test.afterEach;
 
-describe("SuperK v2.0.5 button and bottom-layout rules", () => {
+describe("SuperK v2.0.6 button and bottom-layout rules", () => {
   /** @type {Awaited<ReturnType<typeof launchExtension>>} */
   let h;
   let classroom;
@@ -217,7 +217,9 @@ describe("SuperK v2.0.5 button and bottom-layout rules", () => {
     expect(job.total).toBe(2);
     expect(job.ok).toBe(2);
     expect(job.fail).toBe(0);
-    await expect(dock.locator(".title-row")).toContainText("Completed 2/2 file(s)");
+    await expect(dock.locator(".title-row .subject")).toHaveText("Discrete Mathematics");
+    await expect(dock.locator(".title-row .count")).toHaveText("8 files");
+    await expect(dock.locator(".job-status")).toContainText("Completed 2/2 file(s)");
     const history = await h.serviceWorker.evaluate(async () => (await chrome.storage.local.get("pu_history")).pu_history || {});
     expect(Object.values(history).map((h) => h.name).sort()).toEqual(["Lesson Plan.xlsx", "Unit 1.pdf"]);
   });

@@ -5,7 +5,7 @@ const { expect } = test;
 const { AxeBuilder } = require("@axe-core/playwright");
 const { launchExtension, extensionUrl, CLASSROOM_URL } = require("./helpers.js");
 
-test.describe("SuperK v2.0.5 accessibility", () => {
+test.describe("SuperK v2.0.6 accessibility", () => {
   let h;
   let classroom;
 

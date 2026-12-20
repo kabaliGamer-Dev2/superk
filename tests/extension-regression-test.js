@@ -1,4 +1,4 @@
-// Static regression guards for the v2.0.5 release surface.
+// Static regression guards for the v2.0.6 release surface.
 const fs = require("fs");
 const path = require("path");
 
@@ -10,7 +10,7 @@ function check(name, cond, extra) {
 const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
 
 const manifest = JSON.parse(read("extension", "manifest.json"));
-check("manifest version is 2.0.5", manifest.version === "2.0.5", " version=" + manifest.version);
+check("manifest version is 2.0.6", manifest.version === "2.0.6", " version=" + manifest.version);
 check("manifest declares minimum Chrome 109", manifest.minimum_chrome_version === "109");
 check("manifest declares the offscreen permission", Array.isArray(manifest.permissions) && manifest.permissions.includes("offscreen"), " permissions=" + JSON.stringify(manifest.permissions));
 check("manifest no longer requests unused scripting permission", !manifest.permissions.includes("scripting"));

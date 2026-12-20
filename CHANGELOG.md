@@ -3,6 +3,23 @@
 All notable changes to **SuperK** are documented in this file.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.6] — 20 December 2026
+
+Subject-heading, exact-count and download-recovery repair after v2.0.5. File
+detection, ZIP contents, naming and limits are unchanged.
+
+### Fixed
+- **No default first-subject count on the classroom list.** `dock.js` `currentSubject()` returned `subjects[0]` (Linear Algebra, 27 files on the live classroom) whenever the breadcrumb had no subject, so the collapsed badge and expanded panel showed 27 files before a subject was chosen. The dock now recognises the live subject-list breadcrumb (`pageSubjectState`), shows no count badge and a "Choose a subject · N subjects" heading with no file rows or Download all. Choosing a subject shows its exact file count; returning to the list clears the selection. The selection key includes whether files have arrived, fixing a first-load race where checkboxes opened unchecked.
+- **Subject heading kept beside job status.** `addHead()` replaced the subject name and count with job text whenever `pu_job` was active, done or in error. Job progress, Cancel, Show folder, Retry failed, Dismiss and error text now live in a separate `.job-status` banner below the heading. Finished/failed banners are scoped to their subject: switching subjects hides the previous subject's failure instead of showing "Failed: The download failed" in its place. Topic-ZIP job names (`<subject>_<topic>`) are matched back to their owning subject.
+- **No false "download failed" after a worker or browser restart.** Many-file jobs persist `pu_job_downloads` (job id, kind, subject, per-file item, Chrome download id, status, error) while running; ZIP jobs persist their items. `reconcileStoredState()` no longer marks jobs interrupted from `updatedAt` age or waits 30 s: it asks `chrome.downloads.search` for every tracked download and finalises/re-attaches from real Chrome state. Completed files count as done, in-progress files are re-attached, only interrupted or never-started files are listed as failed. Startup messages wait on `startupReady`. Legacy active jobs without tracking are ended with a clear message instead of blocking forever.
+- **Popup default count and stale failure.** With no open subject, the popup leaves `ACTIVE` empty: count shows `—` and the list prompts "Pick a subject below"; picking a subject chip shows its exact count/files. `jobSubjectMatches()` scopes the progress label, actions and failure card to the job's subject (and clears them when that subject is not the current one).
+- **Tracking robustness.** `waitForDownloadCompletion()` polls `chrome.downloads.search` every 2 s in addition to `onChanged`; many-file dispatch no longer awaits each previous download request; cancelling a many job also requests Chrome cancellation of in-flight downloads; offscreen.js answers `PU_ZIP_STATUS` so an interrupted ZIP job still building can be re-attached; ZIP save reconciliation handles stored `pu_zip_result` and `pu_job.downloadId`.
+- **Scanner queue.** `injected.js` remembers a breadcrumb/route change that arrives while a scan is in flight and runs one follow-up scan instead of dropping it.
+
+### Tests
+- Added `tests/unit/job-recovery.test.js` (7 tests) and `tests/e2e/subject-job-ui.spec.js` (3 Chromium tests); updated `tests/helpers/background-harness.js` for pre-existing download states and `tests/e2e/buttons.spec.js` for the separate job banner.
+- Verified against the live portal DOM and a real live 3-file individual-download job in an isolated copy of the user's Brave profile.
+
 ## [2.0.5] — 20 December 2026
 
 Failure-reason and subject-naming repair after v2.0.4. File detection, ZIP
