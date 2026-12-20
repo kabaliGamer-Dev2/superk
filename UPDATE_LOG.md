@@ -7,12 +7,44 @@ For the file-level record, see [CHANGELOG.md](CHANGELOG.md).
 
 | Version | Released | Type | Highlights |
 |---|---|---|---|
+| [2.0.5](#v205--failure-reasons--subject-naming) | 20 December 2026 | Feedback + naming fix | Each failed filename shows HTTP 403 — access denied or File was not fetched properly (plus other status/network reasons); dock subject name follows SPA breadcrumb navigation; viewer-cache fallback uses the real subject; scan 403 errors visible; hard-refresh guidance says Ctrl+Shift+R |
 | [2.0.4](#v204--dock-recovery-after-update) | 20 December 2026 | Dock recovery fix | Background ping finds already-open classroom tabs without the new dock and reloads a stale tab once; LMS-host bridge makes SPA login/list → classroom navigation show the dock; scanner stays inert outside classroom routes |
 | [2.0.3](#v203--dock-buttons--bottom-anchoring) | 20 December 2026 | Button + layout bug-fix | Close returns to the floating button; bottom-anchored, height-capped dock clears bottom page bars; popup checkbox and filtered Select all fixed; busy/Retry rules and deeper paper shadow |
 | [2.0.2](#v202--dock--list-layout-fix) | 19 December 2026 | Layout bug-fix | Small bottom-right dock button; scrollable full-height file groups; restored popup topic headers and proper chevron icons |
 | [2.0.1](#v201--all-file-detection--faster-zips) | 19 December 2026 | Feature release | PDF, PPTX, DOCX, XLSX and MP4 detection; encrypted API decoding; classroom dock; faster ZIP pipeline; history, options and cancel/retry |
 | [1.0.5](#v105--bug-fix-release) | 19 December 2026 | Bug-fix release | Reliable one-click ZIPs, correct classroom lists, a real 150 MB ceiling, feedback form and database agreement |
 | [1.0.0](#v100--first-public-release) | October 2026 | First public release | One-click subject ZIPs, automatic subject detection, smart filenames, instant quick filter |
+
+---
+
+## v2.0.5 — Failure reasons + subject naming
+
+**Released:** 20 December 2026
+
+**Download:** [superk-2.0.5.zip](official/releases/superk-2.0.5.zip)
+**GitHub release:** [SuperK v2.0.5](https://github.com/kabaliGamer-Dev2/superk/releases/tag/v2.0.5)
+
+A feedback and labeling repair after v2.0.4. File detection, downloads, ZIP contents, naming and limits are unchanged.
+
+### Fixed
+
+- **Failed downloads now explain themselves.** The dock previously said only “1 failed” and the popup only showed a Retry count. Both now render a failure card listing each failed filename beside its reason. A 403 from the ZIP fetch shows **HTTP 403 — access denied**; 401/404, 5xx and other HTTP statuses have clear lines. Network failures, timeouts, empty/wrong-file responses and malformed downloads show **File was not fetched properly**. Chrome download codes such as `SERVER_FORBIDDEN` map to the same 403 wording; disk-space, filename-length and blocked-file errors get specific lines. Retry failed stays available and a new job clears the previous card.
+- **Subject name follows subject navigation.** The dock reads the LMS breadcrumb directly and prefers its matching subject over stale cached state, so switching subjects updates the heading immediately. The injected bridge now also listens for Navigation API same-document changes, on top of its breadcrumb observer and URL hooks. Viewer-cache fallback files are relabelled with the real subject instead of “Current view”, and download filenames no longer get that generic token after a failed scan.
+- **Empty fallback keeps the subject name.** When the subjects API fails with zero viewer-cache files, the dock header now shows the subject name, “0 files” and Rescan rather than dropping the name. It also remains expanded to show the notice.
+- **Portal scan failures are shown.** For example: “Could not load the full subject list: HTTP 403 — access denied. Showing files already seen on this page.” The popup status names the subject and portal error; cache guards honor `pu_scannedAt` so an empty fallback is not mistaken for a pending scan.
+- **Hard-refresh wording:** fallback guidance across popup/dock messages, options troubleshooting, README and installation FAQ now explicitly says **Ctrl+Shift+R (hard refresh)**. Automatic recovery from v2.0.4 remains first.
+
+### Added
+
+- Shared `failureReasonText(entry)` helper plus four unit tests covering HTTP statuses, Chrome download codes, generic fetch failures and unknown errors.
+- New `tests/e2e/failure-subject.spec.js` (API 403 fallback still shows subject + HTTP 403, and a two-subject SPA switch updates the heading/list); failure-card assertions for the dock partial-failure path and a new popup failure test with HTTP 403 + generic error, Retry count, and old-card clearing.
+- Second mock subject (“Operating Systems”, 2 files) used by the subject-switch test.
+
+### Verification
+
+- `npm test`: lint, 46 unit tests, both simulations and 25 Chromium E2E tests pass.
+- `npm run test:legacy` passes.
+- New ZIP built deterministically; preview and production verified with the new hash and preserved earlier releases.
 
 ---
 

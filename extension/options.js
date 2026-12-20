@@ -1,4 +1,4 @@
-/* options.js — options page wiring for v2.0.4. */
+/* options.js — options page wiring for v2.0.5. */
 (function () {
   "use strict";
   const core = globalThis.SuperKCore;

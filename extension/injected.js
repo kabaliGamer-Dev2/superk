@@ -136,6 +136,10 @@
       return [];
     }
   }
+  function fallbackFiles() {
+    const subject = crumbCandidate() || "Current view";
+    return perfFiles().map(function (it) { return Object.assign({}, it, { subject: subject }); });
+  }
 
   let busy = false;
   // Component-name resolution: faculty often title every file "PPT" / "Assignments".
@@ -213,7 +217,7 @@
     post({ type: MSG, status: "scanning", classroomId: cid }, "*");
     const sess = session();
     if (!sess) {
-      const fb = perfFiles();
+      const fb = fallbackFiles();
       post({ type: MSG, status: "done", classroomId: cid, items: fb, fallback: true, noAuth: true }, "*");
       return;
     }
@@ -251,11 +255,12 @@
       }
       // Merge viewer-cache files not already in the API (dedup by URL).
       const seen = new Set(items.map((i) => i.url));
-      for (const p of perfFiles()) if (!seen.has(p.url)) items.push(p);
+      const crumbSubject = fuzzy(subjects.map((s) => s.name), crumbCandidate());
+      for (const p of perfFiles()) if (!seen.has(p.url)) items.push(Object.assign({}, p, { subject: crumbSubject || p.subject }));
       resolveNames(items);
       post({ type: MSG, status: "done", classroomId: cid, items, fallback: false, skipped, names: subjects.map((s) => s.name) }, "*");
     } catch (e) {
-      const fb = perfFiles();
+      const fb = fallbackFiles();
       post({ type: MSG, status: "done", classroomId: cid, items: fb, fallback: true, error: String(e).slice(0, 300) }, "*");
     }
   } finally {
@@ -312,6 +317,11 @@
 
   window.addEventListener("popstate", checkNow);
   window.addEventListener("hashchange", checkNow);
+  try {
+    if (window.navigation && typeof window.navigation.addEventListener === "function") {
+      window.navigation.addEventListener("navigate", function () { setTimeout(checkNow, 0); });
+    }
+  } catch (e) { /* Navigation API is optional */ }
   observeCrumb();
   lastCrumb = crumbSig();
   scan();

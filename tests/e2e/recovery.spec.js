@@ -13,7 +13,7 @@ const afterAll = test.afterAll;
 const beforeEach = test.beforeEach;
 const afterEach = test.afterEach;
 
-describe("SuperK v2.0.4 dock recovery on fake and already-open tabs", () => {
+describe("SuperK v2.0.5 dock recovery on fake and already-open tabs", () => {
   /** @type {Awaited<ReturnType<typeof launchExtension>>} */
   let h;
   let page;

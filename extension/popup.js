@@ -1,4 +1,4 @@
-/* popup.js — SuperK v2.0.4: stale-while-revalidate list, per-topic ZIPs,
+/* popup.js — SuperK v2.0.5: stale-while-revalidate list, per-topic ZIPs,
    local history marks, real job progress, cancel, retry failed, diagnostics. */
 const core = globalThis.SuperKCore;
 const schema = globalThis.SuperKSchema;
@@ -101,11 +101,13 @@ function render(filter = "") {
   if (!scoped.length) {
     const empty = mk("div", "empty", "No files in this subject yet. Open a subject topic page, then Rescan.");
     list.appendChild(empty);
+    renderFailureDetails();
     updateFoot();
     return;
   }
   if (!items.length) {
     list.appendChild(mk("div", "empty", "No files match this filter."));
+    renderFailureDetails();
     updateFoot();
     return;
   }
@@ -188,6 +190,7 @@ function render(filter = "") {
     frag.appendChild(gd);
   }
   list.appendChild(frag);
+  renderFailureDetails();
   updateFoot();
 }
 
@@ -263,9 +266,12 @@ function applyState(v, options) {
     const allowed = new Set(activeItems().map(key));
     sel = new Set(Array.from(sel).filter((k) => allowed.has(k)));
   }
-  $("classLine").textContent = "classroom: " + (v.pu_classroomId || "current view") + " · bridge " + (v.pu_bridge || "?");
-  if (v.fallback) setStatus(`Viewer-cache list (${ALL.length}). For the full subject, open its topic page.`);
-    else if (locked) setStatus(`Subject: ${ACTIVE} — ${activeItems().length} files below, in order.`);
+  $("classLine").textContent = ((CURRENT || ACTIVE) ? (CURRENT || ACTIVE) + " · " : "") + "classroom: " + (v.pu_classroomId || "current view") + " · bridge " + (v.pu_bridge || "?");
+  if (v.fallback) {
+    const subjectLabel = (CURRENT || ACTIVE) ? `Subject: ${CURRENT || ACTIVE}. ` : "";
+    const why = v.pu_error ? ` Portal scan failed: ${core.failureReasonText({ error: v.pu_error })}.` : "";
+    setStatus(`${subjectLabel}Viewer-cache list (${ALL.length}).${why} Open its topic page for the full subject, then Rescan.`);
+  } else if (locked) setStatus(`Subject: ${ACTIVE} — ${activeItems().length} files below, in order.`);
   else setStatus("No subject open in the page — pick one below.");
   renderChips();
   render($("q").value);
@@ -274,8 +280,8 @@ function applyState(v, options) {
 
 function showStaleBridge() {
   $("list").textContent = "";
-  $("list").appendChild(mk("div", "empty", "Page bridge is outdated. Refresh this classroom tab once, then reopen SuperK."));
-  setStatus("Extension reloaded but this tab runs old code — refresh the tab.");
+  $("list").appendChild(mk("div", "empty", "Page bridge is outdated. Press Ctrl+Shift+R (hard refresh) on this classroom tab, then reopen SuperK."));
+  setStatus("Extension reloaded but this tab runs old code — press Ctrl+Shift+R (hard refresh).");
   $("count").textContent = "0";
 }
 
@@ -286,7 +292,7 @@ async function refreshFromStorage() {
   JOB = v.pu_job || null;
   JOB_ITEMS = v.pu_job_items || null;
   renderJobUI();
-  if (v.pu_items && v.pu_items.length) {
+  if ((v.pu_items && v.pu_items.length) || v.pu_scannedAt) {
     if (v.pu_v !== PROTOCOL) { showStaleBridge(); return; }
     if (scanTimer) { clearTimeout(scanTimer); scanTimer = 0; }
     applyState(v, { resetSelection: false });
@@ -306,6 +312,40 @@ function reasonMessage(reason) {
   return "The download could not be completed.";
 }
 
+function jobFailureData() {
+  if (!JOB || !JOB_ITEMS || JOB_ITEMS.jobId !== JOB.id) return { count: 0, items: [] };
+  const count = Number(JOB_ITEMS.failedCount) || 0;
+  if (!(count > 0)) return { count: 0, items: [] };
+  return { count, items: Array.isArray(JOB_ITEMS.items) ? JOB_ITEMS.items : [] };
+}
+
+function failedFileName(f) {
+  return String((f && (f.display || f.name || f.title || (f.item && (f.item.display || f.item.title)))) || "File");
+}
+
+function renderFailureDetails() {
+  const list = $("list");
+  const old = list.querySelector(".failures");
+  if (old) old.remove();
+  if (!JOB || isActivePhase(JOB.phase)) return;
+  const data = jobFailureData();
+  if (!data.count) return;
+  const box = mk("section", "failures");
+  box.setAttribute("aria-label", "Files that failed");
+  box.append(mk("div", "failures-title", data.count === 1 ? "1 file could not be downloaded" : `${data.count} files could not be downloaded`));
+  if (data.items.length) {
+    const ul = mk("ul", "failure-list");
+    for (const f of data.items.slice(0, 25)) {
+      const li = mk("li", "failure");
+      li.append(mk("span", "failure-name", failedFileName(f)), mk("span", "failure-why", core.failureReasonText(f)));
+      ul.append(li);
+    }
+    box.append(ul);
+  }
+  if (data.count > data.items.length) box.append(mk("div", "failures-more", `and ${data.count - data.items.length} more`));
+  list.prepend(box);
+}
+
 function renderJobUI() {
   const meter = $("progress");
   const label = $("progressLabel");
@@ -315,6 +355,7 @@ function renderJobUI() {
     meter.classList.add("hidden");
     label.classList.add("hidden");
     actions.classList.add("hidden");
+    renderFailureDetails();
     return;
   }
   const active = isActivePhase(JOB.phase);
@@ -337,7 +378,8 @@ function renderJobUI() {
   else text = "Download job";
   if (JOB.skipped) text += ` — ${JOB.skipped} already downloaded skipped`;
 
-  const failed = !!(JOB_ITEMS && Number(JOB_ITEMS.failedCount) > 0);
+  const failureData = jobFailureData();
+  const failed = failureData.count > 0;
   const canShow = !active && JOB.phase === "done" && !!JOB.downloadId && JOB.kind === "zip";
   meter.classList.remove("hidden");
   label.classList.remove("hidden");
@@ -352,8 +394,9 @@ function renderJobUI() {
 
   $("cancelJob").classList.toggle("hidden", !active);
   $("retryFailed").classList.toggle("hidden", !(!active && failed));
-  if (failed) $("retryFailed").textContent = `Retry failed (${JOB_ITEMS.failedCount})`;
+  if (failed) $("retryFailed").textContent = `Retry failed (${failureData.count})`;
   $("showFolder").classList.toggle("hidden", !canShow);
+  renderFailureDetails();
 }
 
 async function refreshJobFromStorage() {
@@ -439,7 +482,7 @@ async function load(initial) {
   JOB = v.pu_job || null;
   JOB_ITEMS = v.pu_job_items || null;
   renderJobUI();
-  if (v.pu_items && v.pu_items.length) {
+  if ((v.pu_items && v.pu_items.length) || v.pu_scannedAt) {
     if (v.pu_v !== PROTOCOL) { showStaleBridge(); return; }
     applyState(v, { resetSelection: initial });
   } else {
@@ -460,11 +503,11 @@ async function load(initial) {
   } catch (e) { /* dead bridge or extension reloaded */ }
 
   if (!rescanOk) {
-    if (v.pu_items && v.pu_items.length) setStatus("Showing cached list — refresh the classroom tab for live updates.");
+    if ((v.pu_items && v.pu_items.length) || v.pu_scannedAt) setStatus("Showing cached list — press Ctrl+Shift+R (hard refresh) on the classroom tab for live updates.");
     else {
       $("list").textContent = "";
-      $("list").appendChild(mk("div", "empty", "SuperK can't reach this tab. Refresh the classroom tab once, then reopen SuperK."));
-      setStatus("No live bridge in this tab (extension was reloaded) — refresh the tab.");
+      $("list").appendChild(mk("div", "empty", "SuperK can't reach this tab. Press Ctrl+Shift+R (hard refresh) on the classroom tab, then reopen SuperK."));
+      setStatus("No live bridge in this tab (extension was reloaded) — press Ctrl+Shift+R (hard refresh).");
     }
     return;
   }
@@ -472,7 +515,7 @@ async function load(initial) {
   scanTimer = setTimeout(async () => {
     scanTimer = 0;
     const nv = await readRoomCache(CUR_ROOM);
-    if (nv.pu_items && nv.pu_items.length) return;
+    if ((nv.pu_items && nv.pu_items.length) || nv.pu_scannedAt) return;
     $("list").textContent = "";
     $("list").appendChild(mk("div", "empty", "No files yet. Open a subject → PPT / Notes / Previous papers, then Rescan."));
     setStatus("Nothing found. Open a subject topic page, then Rescan.");

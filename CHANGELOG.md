@@ -3,6 +3,34 @@
 All notable changes to **SuperK** are documented in this file.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/), versioning follows [Semantic Versioning](https://semver.org/).
 
+## [2.0.5] — 20 December 2026
+
+Failure-reason and subject-naming repair after v2.0.4. File detection, ZIP
+contents, downloads, naming and limits are unchanged.
+
+### Fixed
+- **Failed files now show their name and the actual reason.** Failed-item records already carried `display`/`name`, `httpStatus` and `error`, but the dock only displayed “1 failed” and the popup only a Retry count. Both now render a failure card with each of up to 25 failed filenames beside its reason: `HTTP 403 — access denied`, `HTTP 404 — file not found`, `HTTP 401 — sign-in required`, `HTTP 5xx — server error`, or `File was not fetched properly` for network, timeout, empty-body and wrong-file failures. Chrome download enum codes such as `SERVER_FORBIDDEN` map to the same `HTTP 403 — access denied` wording; disk-space, filename-length, blocked-file and unknown specific errors get their own readable line. Retry failed remains available; a new job does not inherit the previous job's failure card.
+- **Subject name now follows SPA navigation.** The dock reads `nav[aria-label="Breadcrumb"]` directly and prefers the matching subject over stale cached `pu_current`/`activeSubject`, so switching subjects updates the heading without waiting for a rescan. The injected bridge also listens to the Navigation API for same-document URL changes (in addition to its MutationObserver, popstate/hashchange hooks and safety interval).
+- **Viewer-cache fallback uses the real subject name instead of “Current view”.** Fallback files are relabelled from the breadcrumb, so titles, subject-scoped lists and individual download filenames remain meaningful after navigating; successful scans also assign extra viewer-cache entries to the breadcrumb's subject. When fallback has zero files the header still names the subject and shows a `0 files` count instead of dropping the name.
+- **Portal scan failures are visible.** A subjects API scan error such as `subjects HTTP 403` now appears as `Could not load the full subject list: HTTP 403 — access denied. Showing files already seen on this page.` The popup status names the subject and portal error too. The dock stays expanded for an empty-error fallback instead of collapsing and hiding the notice.
+- **Popup fallback with zero items is no longer treated as “still scanning”.** Cache-guard checks honor `pu_scannedAt`; the status line includes the subject plus the API error, and the class line shows the actual active/current subject alongside the classroom ID.
+- **Keyboard focus survives delayed dock refreshes.** A pending scan render after Escape no longer replaces the focused FAB with an unfocused copy; `render()` remembers when the previous active element was the FAB and restores focus on the replacement.
+- **Hard-refresh guidance is explicit.** Popup, dock stale-bridge messages, options troubleshooting, README and installation FAQ now say **Ctrl+Shift+R (hard refresh)** instead of plain F5/Refresh. Automatic stale-tab recovery from v2.0.4 stays the primary path.
+
+### Added
+- `failureReasonText(entry)` in the shared download core, exported for tests, plus four unit tests in `tests/unit/failure-reason.test.js`.
+- `tests/e2e/failure-subject.spec.js`: API 403 fallback still names the subject and shows HTTP 403; an SPA switch between two mock subjects updates the dock heading to “Operating Systems” and the 2-file list.
+- Failure-card assertions for the dock's partial-failure path and a new popup failure-card test (two files: HTTP 403 and generic fetch error), including Retry count and clearing on a new job.
+- A second mock subject (“Operating Systems”, 2 files) in the fixture payload for the SPA switch test.
+
+### Build
+- Fixed nondeterministic ZIP hashes caused by JSZip creating implicit `lib/` and `fonts/` directory entries with the current clock. `scripts/build-release.js` now applies the fixed entry timestamp to every archive entry; verified byte-identical before and after a clock-minute boundary.
+
+### Verification
+- `npm test`: lint, 46 unit tests, two simulations and 25 Chromium E2E tests pass.
+- `npm run test:legacy`: all pass.
+- Preview → production hosting verified after publishing; earlier ZIPs remain available.
+
 ## [2.0.4] — 20 December 2026
 
 Missing-dock recovery and SPA activation fix discovered right after v2.0.3

@@ -7,7 +7,7 @@ const path = require("path");
 const JSZip = require("../../extension/lib/jszip.min.js");
 
 const ROOT = path.resolve(__dirname, "..", "..");
-const ZIP_PATH = path.join(ROOT, "official", "releases", "superk-2.0.4.zip");
+const ZIP_PATH = path.join(ROOT, "official", "releases", "superk-2.0.5.zip");
 const FILES = [
   "manifest.json", "background.js", "content.js", "injected.js", "dock.js",
   "popup.html", "popup.css", "popup.js", "options.html", "options.js",
@@ -27,7 +27,7 @@ test("release ZIP exists and manifest.json sits at the archive root", async () =
   assert.ok(zip.file("manifest.json"), "manifest.json at root");
   assert.equal(zip.file("extension/manifest.json"), null);
   const m = JSON.parse(await zip.file("manifest.json").async("string"));
-  assert.equal(m.version, "2.0.4");
+  assert.equal(m.version, "2.0.5");
   assert.equal(m.minimum_chrome_version, "109");
   assert.ok(!m.permissions.includes("scripting"));
   assert.ok(m.permissions.includes("offscreen"));

@@ -37,6 +37,40 @@
     return String((value && value.message) || value || "").replace(/\s+/g, " ").trim().slice(0, MAX_ERROR_TEXT);
   }
 
+  /* Turn a failed download record into one short, readable line. ZIP fetch
+     failures carry a numeric HTTP status; Chrome native-download failures
+     carry enum codes such as SERVER_FORBIDDEN. Both are mapped to the status
+     the user needs to see instead of a vague "failed" count. */
+  function failureReasonText(entry) {
+    const src = entry || {};
+    const raw = cleanError(src.error || src.reason || "");
+    let status = Number(src.httpStatus != null ? src.httpStatus : src.status);
+    if (!(Number.isFinite(status) && status >= 100 && status <= 599)) {
+      const match = raw.match(/\bHTTP\s*(\d{3})\b/i);
+      status = match ? Number(match[1]) : 0;
+    }
+    if (status === 403) return "HTTP 403 — access denied";
+    if (status === 404) return "HTTP 404 — file not found";
+    if (status === 401) return "HTTP 401 — sign-in required";
+    if (status === 429) return "HTTP 429 — server busy, try again";
+    if (status >= 500) return "HTTP " + status + " — server error";
+    if (status >= 400) return "HTTP " + status + " — request failed";
+    const code = raw.toUpperCase();
+    if (code === "SERVER_FORBIDDEN") return "HTTP 403 — access denied";
+    if (code === "SERVER_UNAUTHORIZED") return "HTTP 401 — sign-in required";
+    if (code.indexOf("NO_SPACE") >= 0) return "Not enough disk space";
+    if (code.indexOf("FILE_NAME_TOO_LONG") >= 0) return "Filename is too long for Chrome";
+    if (/FILE_BLOCKED|FILE_SECURITY_CHECK_FAILED|FILE_VIRUS/.test(code)) return "Chrome blocked this file";
+    if (code.indexOf("USER_CANCELED") >= 0) return "Download cancelled";
+    if (code.indexOf("SERVER_FAILED") >= 0) return "Server error — file was not fetched properly";
+    if (/NETWORK|TIMEOUT|TIMED OUT|SERVER_BAD_CONTENT|SERVER_UNREACHABLE|CONTENT_LENGTH|TOO_SHORT|DISCONNECTED|FAILED TO FETCH|LOAD FAILED|NETWORKERROR|ERR_|CONNECTION|REFUSED|ABORT/.test(code)) {
+      return "File was not fetched properly";
+    }
+    if (/EXPECTED FILE|EMPTY|HTML|CORRUPT|RESPONSE WAS NOT/.test(code)) return "File was not fetched properly";
+    if (!raw || raw === "interrupted") return "File was not fetched properly";
+    return raw;
+  }
+
   /* Preserve the v1.0.5 filename contract (80 chars, same illegal-character
      set, collapsed spaces) and additionally block path traversal/reserved
      device names and trailing dots/spaces (G-07, P-19). */
@@ -334,6 +368,7 @@
     readResponseWithCap: readResponseWithCap,
     fetchToBuffer: fetchToBuffer,
     cleanError: cleanError,
+    failureReasonText: failureReasonText,
     normalizeSettings: normalizeSettings,
     migrateSchema: migrateSchema,
     historyKey: historyKey,

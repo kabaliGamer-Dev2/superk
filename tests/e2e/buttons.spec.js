@@ -11,7 +11,7 @@ const afterAll = test.afterAll;
 const beforeEach = test.beforeEach;
 const afterEach = test.afterEach;
 
-describe("SuperK v2.0.4 button and bottom-layout rules", () => {
+describe("SuperK v2.0.5 button and bottom-layout rules", () => {
   /** @type {Awaited<ReturnType<typeof launchExtension>>} */
   let h;
   let classroom;
@@ -222,7 +222,7 @@ describe("SuperK v2.0.4 button and bottom-layout rules", () => {
     expect(Object.values(history).map((h) => h.name).sort()).toEqual(["Lesson Plan.xlsx", "Unit 1.pdf"]);
   });
 
-  test("dock list actions disable while a job is active and partial failure exposes Retry failed in the dock", async () => {
+  test("dock list actions disable while a job is active and partial failure shows the file, HTTP 403 and Retry failed", async () => {
     const dock = await openDock();
     const fakeActive = {
       id: "zip-active-test", kind: "zip", source: "dock", subject: "Discrete Mathematics",
@@ -239,7 +239,10 @@ describe("SuperK v2.0.4 button and bottom-layout rules", () => {
     await expect(dock.locator('button[aria-label="Select all matching files"]')).toBeEnabled();
     await expect(dock.locator('button[aria-label="Clear selection"]')).toBeEnabled();
 
-    const failed = [{ url: "http://127.0.0.1:8765/files/Assignment1.docx", title: "Assignment 1", display: "Assignment 1.docx", topic: "6. Assignments", subject: "Discrete Mathematics" }];
+    const failed = [{
+      url: "http://127.0.0.1:8765/files/Assignment1.docx", title: "Assignment 1", display: "Assignment 1.docx",
+      topic: "6. Assignments", subject: "Discrete Mathematics", status: "failed", error: "HTTP 403", httpStatus: 403
+    }];
     await h.serviceWorker.evaluate(async (item) => {
       await chrome.storage.local.set({
         pu_job: {
@@ -253,10 +256,15 @@ describe("SuperK v2.0.4 button and bottom-layout rules", () => {
     const retry = dock.locator("button", { hasText: "Retry failed" });
     await expect(retry).toBeVisible();
     await expect(dock.locator("button", { hasText: "Show folder" })).toBeVisible();
+    const failure = dock.locator(".failures");
+    await expect(failure.locator(".failures-title")).toHaveText("1 file could not be downloaded");
+    await expect(failure.locator(".failure-name")).toHaveText("Assignment 1.docx");
+    await expect(failure.locator(".failure-why")).toHaveText("HTTP 403 — access denied");
     // A successful job hides after 8s; a partially failed one must stay so Retry is reachable.
     await classroom.waitForTimeout(8300);
     await expect(retry).toBeVisible();
     await expect(retry).toBeEnabled();
+    await expect(failure.locator(".failure-why")).toBeVisible();
   });
 
   test("popup checkbox, row click, filtered Select all, Clear and Download selected agree", async () => {
@@ -316,6 +324,38 @@ describe("SuperK v2.0.4 button and bottom-layout rules", () => {
     await expect(p.locator(".item input[type=checkbox]").first()).toBeEnabled();
   });
 
+  test("popup failure card shows each failed file with its HTTP 403 or fetch error", async () => {
+    const p = await openPopup();
+    const failed = [
+      { url: "http://127.0.0.1:8765/files/assignment-1.docx", display: "Assignment 1.docx", title: "Assignment 1", topic: "6. Assignments", subject: "Discrete Mathematics", status: "failed", error: "HTTP 403", httpStatus: 403 },
+      { url: "http://127.0.0.1:8765/files/assignment-2.docx", display: "Assignment 2.docx", title: "Assignment 2", topic: "6. Assignments", subject: "Discrete Mathematics", status: "failed", error: "Failed to fetch" }
+    ];
+    await h.serviceWorker.evaluate(async (items) => {
+      await chrome.storage.local.set({
+        pu_job: {
+          id: "zip-popup-failures", kind: "zip", source: "popup", subject: "Discrete Mathematics",
+          phase: "done", done: 8, total: 8, ok: 6, fail: 2, zipName: "Parul/Discrete Mathematics.zip",
+          downloadId: 4242, updatedAt: Date.now()
+        },
+        pu_job_items: { jobId: "zip-popup-failures", kind: "zip", subject: "Discrete Mathematics", total: 8, failedCount: 2, items }
+      });
+    }, failed);
+    const box = p.locator("#list .failures");
+    await expect(box).toBeVisible();
+    await expect(box.locator(".failures-title")).toHaveText("2 files could not be downloaded");
+    await expect(box.locator(".failure-name")).toHaveText(["Assignment 1.docx", "Assignment 2.docx"]);
+    await expect(box.locator(".failure-why")).toHaveText(["HTTP 403 — access denied", "File was not fetched properly"]);
+    await expect(p.locator("#retryFailed")).toBeVisible();
+    await expect(p.locator("#retryFailed")).toHaveText("Retry failed (2)");
+
+    // A new job must not inherit the previous job's failure card or Retry count.
+    await h.serviceWorker.evaluate(async () => {
+      await chrome.storage.local.set({ pu_job: { id: "zip-popup-next", kind: "zip", source: "popup", subject: "Discrete Mathematics", phase: "fetch", done: 1, total: 8, ok: 1, fail: 0, updatedAt: Date.now() } });
+    });
+    await expect(box).toHaveCount(0);
+    await expect(p.locator("#retryFailed")).toBeHidden();
+  });
+
   test("dock Download all shows its skipped-files notice and close/reopen clears it", async () => {
     const dock = await openDock();
     const skipped = await h.serviceWorker.evaluate(async () => {
@@ -333,7 +373,7 @@ describe("SuperK v2.0.4 button and bottom-layout rules", () => {
       });
       return items.length;
     });
-    expect(skipped).toBe(8);
+    expect(skipped).toBe(10); // two mock subjects in history: 8 Discrete Mathematics + 2 Operating Systems
     await dock.locator("button", { hasText: "Download all" }).first().click();
     const notice = dock.locator(".notice");
     await expect(notice).toContainText("already marked as downloaded");

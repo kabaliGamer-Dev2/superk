@@ -1,4 +1,4 @@
-/* dock.js — SuperK v2.0.4 floating classroom download dock.
+/* dock.js — SuperK v2.0.5 floating classroom download dock.
    Isolated world content script: Shadow DOM, bundled styles, no external CSS
    or fonts, never edits LMS DOM, and ignores synthetic events. */
 (function () {
@@ -62,7 +62,8 @@
     selectionInitialized: false,
     collapsed: new Set(),
     activeSubject: null,
-    lastSubjectKey: ""
+    lastSubjectKey: "",
+    error: ""
   };
 
   const STYLE = `
@@ -197,6 +198,14 @@
     .note{padding:9px 16px;border-top:1px solid #D9D1BC;color:#544D52;font-size:12.5px;background:#FBF9F3}
     .empty{padding:14px 16px;color:#544D52;font-size:13px}
     .notice{margin-top:10px;padding:9px 11px;border:1px solid #D9D1BC;border-radius:10px;background:#FFF4D8;color:#5A4417;font-size:12.5px;line-height:1.4}
+    .notice.error{background:#FFF4EC;border-color:#D2B59A;color:#5D2F1C}
+    .failures{flex:none;padding:10px 11px;border:1px solid #D2B59A;border-radius:12px;background:#FFF5EC;color:#5D2F1C;font-size:12.5px;line-height:1.38;box-shadow:0 4px 12px -10px rgba(85,45,26,.55)}
+    .failures-title{font-weight:600;margin-bottom:4px}
+    .failure-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px;max-height:104px;overflow:auto}
+    .failure{display:flex;gap:4px 10px;align-items:baseline;justify-content:space-between;flex-wrap:wrap;min-width:0}
+    .failure-name{font-weight:600;overflow-wrap:anywhere}
+    .failure-why{color:#7A3920;font-size:12px;overflow-wrap:anywhere}
+    .failures-more{margin-top:4px;color:#6B4A38;font-size:12px}
     .scanning .signal{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2A2529;margin-right:6px;animation:sk-pulse 1s infinite alternate}
     @keyframes sk-pulse{from{opacity:.25}to{opacity:1}}
     .note-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#B07A1E;margin-right:6px}
@@ -249,6 +258,30 @@
     return /^\/classrooms\/[a-f0-9]{16,}/i.test(location.pathname);
   }
 
+  function pageSubjectName() {
+    try {
+      const nav = document.querySelector('nav[aria-label="Breadcrumb"]');
+      if (!nav) return "";
+      const bits = [...nav.querySelectorAll('button, [aria-current="page"]')]
+        .map(function (b) { return b.textContent.replace(/\s+/g, " ").trim(); })
+        .filter(Boolean);
+      if (!bits.length) return "";
+      if (bits.length === 1) return /^subjects$/i.test(bits[0]) ? "" : bits[0];
+      if (/^subjects$/i.test(bits[0])) return bits[1] || "";
+      return bits[bits.length - 1] || "";
+    } catch (e) { return ""; }
+  }
+
+  function matchingSubject(subjects, candidate) {
+    const c = String(candidate || "").toLowerCase();
+    if (!c) return "";
+    for (const name of subjects) {
+      const l = String(name).toLowerCase();
+      if (l === c || l.includes(c) || c.includes(l)) return name;
+    }
+    return "";
+  }
+
   function activeItems() {
     return state.items.slice().sort(function (a, b) {
       return (Number(a.tOrder) || 0) - (Number(b.tOrder) || 0) || (Number(a.cOrder) || 0) - (Number(b.cOrder) || 0);
@@ -260,7 +293,9 @@
     const subjects = [];
     for (const it of all) if (!subjects.includes(it.subject)) subjects.push(it.subject);
     let chosen = null;
-    if (state.current && subjects.includes(state.current)) chosen = state.current;
+    const fromPage = matchingSubject(subjects, pageSubjectName());
+    if (fromPage) chosen = fromPage;
+    else if (state.current && subjects.includes(state.current)) chosen = state.current;
     else if (state.activeSubject && subjects.includes(state.activeSubject)) chosen = state.activeSubject;
     else chosen = subjects[0] || null;
     state.activeSubject = chosen;
@@ -284,6 +319,28 @@
   function isJobActive(job) { return !!(job && ACTIVE.includes(job.phase)); }
   function hasRetryableFailure(job) {
     return !!(job && state.jobItems && state.jobItems.jobId === job.id && Number(state.jobItems.failedCount) > 0);
+  }
+  function failedFileName(f) {
+    return String((f && (f.display || f.name || f.title || (f.item && (f.item.display || f.item.title)))) || "File");
+  }
+  function failureBox(job) {
+    if (!hasRetryableFailure(job) || isJobActive(job)) return null;
+    const count = Number(state.jobItems.failedCount) || 0;
+    const items = Array.isArray(state.jobItems.items) ? state.jobItems.items : [];
+    const box = el("section", "failures");
+    box.setAttribute("aria-label", "Files that failed");
+    box.append(el("div", "failures-title", count === 1 ? "1 file could not be downloaded" : `${count} files could not be downloaded`));
+    if (items.length) {
+      const ul = el("ul", "failure-list");
+      for (const f of items.slice(0, 25)) {
+        const li = el("li", "failure");
+        li.append(el("span", "failure-name", failedFileName(f)), el("span", "failure-why", core.failureReasonText(f)));
+        ul.append(li);
+      }
+      box.append(ul);
+    }
+    if (count > items.length) box.append(el("div", "failures-more", `and ${count - items.length} more`));
+    return box;
   }
   function visibleJob() {
     const j = state.job;
@@ -457,16 +514,20 @@
       return bar;
     }
     if (state.protocol !== core.PU_PROTOCOL_VERSION && state.items.length) {
-      bar.append(el("span", "subject", "Refresh this tab to reconnect SuperK"));
+      bar.append(el("span", "subject", "Press Ctrl+Shift+R to reconnect SuperK"));
       return bar;
     }
     if (!items.length) {
+      const subjectLabel = pageSubjectName() || state.current || "";
       if (state.scannedAt) {
-    bar.append(el("span", "subject", "No files found yet"));
+        if (subjectLabel) {
+          bar.append(el("span", "subject", subjectLabel));
+          bar.append(el("span", "count", "0 files"));
+        } else bar.append(el("span", "subject", "No files found yet"));
         bar.append(click(el("button", "pill", "Rescan"), function () { void rescan(); }));
       } else {
         bar.classList.add("scanning");
-        const sub = el("span", "subject"); sub.append(el("span", "signal"), document.createTextNode("Scanning classroom…"));
+        const sub = el("span", "subject"); sub.append(el("span", "signal"), document.createTextNode(subjectLabel ? `${subjectLabel} — scanning classroom…` : "Scanning classroom…"));
         bar.append(sub);
       }
       return bar;
@@ -558,13 +619,20 @@
     toolbar.append(clearSel);
     body.append(toolbar);
     if (state.notice) body.append(el("div", "notice", state.notice));
+    if (state.fallback && state.error) {
+      body.append(el("div", "notice error", `Could not load the full subject list: ${core.failureReasonText({ error: state.error })}. Showing files already seen on this page.`));
+    }
+    const failedBox = failureBox(state.job);
 
     if (!state.items.length) {
-      body.append(el("div", "empty", state.protocol !== core.PU_PROTOCOL_VERSION && state.items.length ? "Refresh this tab to reconnect SuperK." : "No files found in this classroom yet."));
+      if (failedBox) body.append(failedBox);
+      body.append(el("div", "empty", state.protocol !== core.PU_PROTOCOL_VERSION && state.items.length ? "Press Ctrl+Shift+R (hard refresh) to reconnect SuperK." : "No files found in this classroom yet."));
     } else if (!items.length) {
+      if (failedBox) body.append(failedBox);
       body.append(el("div", "empty", "No files match this search."));
     } else {
       const list = el("div", "list");
+      if (failedBox) list.append(failedBox);
       const groups = new Map();
       for (const it of items) {
         const k = it.topic || "Files";
@@ -660,6 +728,7 @@
     host.style.display = "";
     const activeEl = shadow.activeElement;
     const focusId = activeEl && activeEl.dataset ? activeEl.dataset.focusId : "";
+    const activeFab = !!(activeEl && activeEl.classList && activeEl.classList.contains("fab"));
     const caret = activeEl && typeof activeEl.selectionStart === "number" ? activeEl.selectionStart : null;
     const panel = el("div", "dock");
     const node = state.expanded ? renderExpanded(panel) : renderCollapsed();
@@ -674,6 +743,12 @@
           el2.focus();
           if (caret != null && typeof el2.setSelectionRange === "function") el2.setSelectionRange(caret, caret);
         } catch (e) { /* focus not critical */ }
+      }
+    }
+    if (activeFab) {
+      const fab = shadow.querySelector(".fab");
+      if (fab) {
+        try { fab.focus(); } catch (e) { /* focus not critical */ }
       }
     }
     updateSelectionText();
@@ -745,6 +820,7 @@
       state.bridge = cache.bridge || null;
       state.protocol = cache.v == null ? null : cache.v;
       state.fallback = !!cache.fallback;
+      state.error = cache.error || "";
       state.noAuth = !!cache.noAuth;
       state.scannedAt = cache.scannedAt || 0;
 
@@ -770,7 +846,7 @@
           if (state.job && state.job.id === id && state.job.phase === "done") { state.hideJobId = id; scheduleRender(); }
         }, 8000);
       }
-      if (oldKey !== activeKey) state.expanded = state.expanded && !!state.items.length;
+      if (oldKey !== activeKey) state.expanded = state.expanded && (!!state.items.length || !!state.error || state.fallback || state.noAuth);
       scheduleRender();
     } catch (e) { /* fail closed for UI, leave LMS usable */ }
   }
@@ -779,6 +855,7 @@
     state.items = [];
     state.job = null;
     state.expanded = false;
+    state.error = "";
   }
 
   function scheduleRefresh() {
@@ -833,7 +910,7 @@
     chrome.storage.onChanged.addListener(onStorage);
     try {
       if (chrome.storage.session && chrome.storage.session.remove) {
-        // v2.0.4 could hide the dock for the whole browser session with no
+        // v2.0.5 could hide the dock for the whole browser session with no
         // visible way back. Ignore and clear that legacy flag on upgrade.
         chrome.storage.session.remove("pu_dock_dismissed", function () { /* ignore */ });
       }
@@ -846,13 +923,23 @@
     }));
     window.addEventListener("resize", onResize);
     window.addEventListener("popstate", scheduleRefresh);
+    let watchedSubject = pageSubjectName();
     routeTimer = setInterval(function () {
       if (cleanup) return;
       try {
         if (!chrome.runtime || !chrome.runtime.id) { teardown(); return; }
       } catch (e) { teardown(); return; }
       const route = isClassroomRoute();
-      if (route !== state.routeOk) { state.routeOk = route; state.expanded = false; scheduleRefresh(); }
+      if (route !== state.routeOk) {
+        state.routeOk = route;
+        state.expanded = false;
+        watchedSubject = pageSubjectName();
+        scheduleRefresh();
+      }
+      else if (route) {
+        const pageSubject = pageSubjectName();
+        if (pageSubject !== watchedSubject) { watchedSubject = pageSubject; scheduleRefresh(); }
+      }
     }, 1500);
     document.addEventListener("fullscreenchange", function () {
       if (document.fullscreenElement) { state.routeOk = false; scheduleRender(); }

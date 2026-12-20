@@ -7,7 +7,7 @@ const JSZip = require(path.join(__dirname, "..", "extension", "lib", "jszip.min.
 
 const ROOT = path.resolve(__dirname, "..");
 const EXT = path.join(ROOT, "extension");
-const OUT = path.join(ROOT, "official", "releases", "superk-2.0.4.zip");
+const OUT = path.join(ROOT, "official", "releases", "superk-2.0.5.zip");
 // A fixed entry timestamp keeps repeated builds of the same source byte-identical.
 const ZIP_ENTRY_DATE = new Date(2026, 11, 19, 12, 0, 0);
 
@@ -46,11 +46,15 @@ const FILES = [
 
 async function main() {
   const manifest = JSON.parse(fs.readFileSync(path.join(EXT, "manifest.json"), "utf8"));
-  if (manifest.version !== "2.0.4") throw new Error("manifest is not 2.0.4: " + manifest.version);
+  if (manifest.version !== "2.0.5") throw new Error("manifest is not 2.0.5: " + manifest.version);
   const missing = FILES.filter((f) => !fs.existsSync(path.join(EXT, f)));
   if (missing.length) throw new Error("missing runtime files: " + missing.join(", "));
   const zip = new JSZip();
   for (const rel of FILES) zip.file(rel, fs.readFileSync(path.join(EXT, rel)), { binary: true, date: ZIP_ENTRY_DATE });
+  // JSZip creates implicit "lib/" and "fonts/" directory entries with the
+  // current clock when a path is added. Stamp those too so repeated builds in
+  // a later minute produce the same archive bytes (not only the same file data).
+  for (const name of Object.keys(zip.files)) zip.files[name].date = ZIP_ENTRY_DATE;
   const buf = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE", compressionOptions: { level: 9 } });
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, buf);

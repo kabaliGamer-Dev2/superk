@@ -1,4 +1,4 @@
-// Static regression guards for the v2.0.4 release surface.
+// Static regression guards for the v2.0.5 release surface.
 const fs = require("fs");
 const path = require("path");
 
@@ -10,7 +10,7 @@ function check(name, cond, extra) {
 const read = (...p) => fs.readFileSync(path.join(__dirname, "..", ...p), "utf8");
 
 const manifest = JSON.parse(read("extension", "manifest.json"));
-check("manifest version is 2.0.4", manifest.version === "2.0.4", " version=" + manifest.version);
+check("manifest version is 2.0.5", manifest.version === "2.0.5", " version=" + manifest.version);
 check("manifest declares minimum Chrome 109", manifest.minimum_chrome_version === "109");
 check("manifest declares the offscreen permission", Array.isArray(manifest.permissions) && manifest.permissions.includes("offscreen"), " permissions=" + JSON.stringify(manifest.permissions));
 check("manifest no longer requests unused scripting permission", !manifest.permissions.includes("scripting"));
@@ -41,6 +41,7 @@ check("shared pipeline enforces the 150 MB ceiling from a single constant", core
 check("shared pipeline counts real response bytes", core.includes("readResponseWithCap") && core.includes("total += value.byteLength"));
 check("shared pipeline enables HEAD only after the G-04 live validation passed", core.includes("HEAD_PREFLIGHT_VALIDATED = true") && /471 unique/.test(core));
 check("protocol version is 3 in the shared core", core.includes("PU_PROTOCOL_VERSION = 3"));
+check("shared failure formatter covers 403 and generic fetch wording", /function failureReasonText/.test(core) && /HTTP 403 — access denied/.test(core) && /File was not fetched properly/.test(core) && /SERVER_FORBIDDEN/.test(core));
 check("popup no longer loads Google Fonts", !read("extension", "popup.html").includes("fonts.googleapis.com") && read("extension", "popup.html").includes('href="fonts.css"'));
 check("options no longer loads Google Fonts", !read("extension", "options.html").includes("fonts.googleapis.com") && read("extension", "options.html").includes('href="fonts.css"'));
 
@@ -50,6 +51,9 @@ check("popup exposes a labelled search shortcut hint", /id="searchKbd"/.test(pop
 check("popup implements Ctrl/Cmd+K focusing the filter", /addEventListener\("keydown"/.test(popupJs) && /e\.ctrlKey \|\| e\.metaKey/.test(popupJs) && /\$\("q"\)\.focus\(\)/.test(popupJs));
 check("popup reads its version at runtime", /getManifest\(\)/.test(popupJs) && /\.version/.test(popupJs) && !/v1\.0\.5/.test(popupHtml));
 check("popup includes per-topic ZIP, cancel, retry and diagnostics controls", /topic-zip/.test(popupJs) && /retryFailed/.test(popupJs) && /copyDiagnostics/.test(popupJs));
+check("popup renders failed filenames and reasons", /function renderFailureDetails/.test(popupJs) && /jobFailureData/.test(popupJs) && /core\.failureReasonText/.test(popupJs));
+check("popup/dock hard-refresh guidance uses Ctrl+Shift+R", /Ctrl\+Shift\+R \(hard refresh\)/.test(popupJs) && /Ctrl\+Shift\+R/.test(read("extension", "dock.js")));
+check("injected bridge follows same-document navigations via Navigation API", /window\.navigation/.test(injected) && /addEventListener\("navigate"/.test(injected));
 
 check("injected.js has no raw NUL byte (kept as a \\u0000 escape)", injected.charCodeAt(0) !== 0 && !injected.includes("\u0000") && injected.includes('"\\u0000"'));
 check("injected.js uses the v3 protocol constant", /PU_PROTOCOL_VERSION = 3/.test(injected));

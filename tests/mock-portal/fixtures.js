@@ -3,6 +3,7 @@ const PORT = Number(process.env.MOCK_PORT || 8765);
 const BASE = `http://127.0.0.1:${PORT}`;
 const CLASSROOM_ID = "abcdef0123456789";
 const SUBJECT = "Discrete Mathematics";
+const SUBJECT_TWO = "Operating Systems";
 
 function subjectsPayload(base) {
   const root = base || BASE;
@@ -52,9 +53,22 @@ function subjectsPayload(base) {
             ]
           }
         ]
+      },
+      {
+        name: SUBJECT_TWO,
+        topics: [
+          {
+            label: "8. PPTs",
+            order: 8,
+            content: [
+              { title: "Unit 1", url: root + "/files/os-unit1.pdf", kind: "pdf", order: 1 },
+              { title: "Unit 2", url: root + "/files/os-unit2.pdf", kind: "pdf", order: 2 }
+            ]
+          }
+        ]
       }
     ]
   };
 }
 
-module.exports = { BASE, PORT, CLASSROOM_ID, SUBJECT, subjectsPayload };
+module.exports = { BASE, PORT, CLASSROOM_ID, SUBJECT, SUBJECT_TWO, subjectsPayload };
